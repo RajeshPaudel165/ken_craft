@@ -173,8 +173,8 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
               <Link href="/sign-in" className={linkCls(pathname === "/sign-in")}>
                 Sign in
               </Link>
-              <Link href="/apply" className="rounded-full bg-accent px-3.5 py-1.5 font-medium">
-                Apply for wholesale
+              <Link href="/sign-up" className="rounded-full bg-accent px-3.5 py-1.5 font-medium">
+                Create account
               </Link>
             </div>
           )}
@@ -363,7 +363,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
               <Link href="/" className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</Link>
             ) : (
               <>
-                <Link href="/apply" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">Apply for wholesale</Link>
+                <Link href="/sign-up" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">Create account</Link>
                 <Link href="/sign-in" className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign in</Link>
               </>
             )}

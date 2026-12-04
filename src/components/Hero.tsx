@@ -22,7 +22,7 @@ export function Hero() {
           925 jewelry for retailers, from a New York wholesaler. CZ, larimar, opal, chains and more.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 [&>a]:whitespace-nowrap">
-          <Link data-magnetic href="/apply" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">
+          <Link data-magnetic href="/sign-up" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">
             Apply for wholesale
           </Link>
           <Link data-magnetic href="/new-arrivals" className="text-sm text-[#2997ff]">

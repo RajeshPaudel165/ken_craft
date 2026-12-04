@@ -64,7 +64,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <Link data-magnetic href="/apply" className="mt-10 inline-block rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white">
+      <Link data-magnetic href="/sign-up" className="mt-10 inline-block rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white">
         Start your application
       </Link>
     </section>
@@ -121,7 +121,7 @@ export function SiteFooter() {
         <div>
           <h3 className={head}>Wholesale account</h3>
           <ul className={col}>
-            <li><Link href="/apply">Apply for wholesale</Link></li>
+            <li><Link href="/sign-up">Create account</Link></li>
             <li><Link href="/sign-in">Sign in</Link></li>
             <li><Link href="/account/orders">Order history</Link></li>
             <li><Link href="/forgot-password">Reset password</Link></li>

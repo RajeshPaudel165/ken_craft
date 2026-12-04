@@ -58,7 +58,7 @@ export default async function PublicProductPage({ params }: { params: Promise<Pa
             </table>
           </div>
           <div className="mt-6 flex gap-3">
-            <Link href="/apply" className={btnPrimary}>Apply for wholesale</Link>
+            <Link href="/sign-up" className={btnPrimary}>Apply for wholesale</Link>
             <Link href="/sign-in" className={btnGhost}>Sign in to see prices</Link>
           </div>
         </div>

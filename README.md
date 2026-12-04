@@ -22,6 +22,8 @@ Copy `.env.example` to `.env.local` and set `DATABASE_URL` once Postgres is conn
 
 ## Layout
 
+See [the project structure guide](docs/PROJECT_STRUCTURE.md) for a folder map and where to make common changes.
+
 - `src/app/(site)` public pages: home, departments, collections, search, apply, sign-in
 - `src/app/(shop)` signed-in buyer area: catalog, cart, checkout, account
 - `src/app/admin` staff area: accounts, catalog, orders, staff, audit log
