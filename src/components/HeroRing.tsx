@@ -91,23 +91,28 @@ export function HeroRing() {
   }, []);
 
   return (
-    <div ref={root} className="relative mx-auto -mt-16 max-w-4xl px-6">
+    <div ref={root} className="relative mx-auto -mt-4 max-w-4xl sm:-mt-16 sm:px-6">
       <div
         ref={glow}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-10 top-1/4 h-3/4 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.22),transparent)] blur-2xl"
+        className="pointer-events-none absolute inset-x-4 top-1/4 h-3/4 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.22),transparent)] blur-2xl sm:inset-x-10"
         style={{ opacity: 0 }}
       />
       <div ref={mouse} className="relative will-change-transform">
         <div ref={drift} className="relative will-change-transform">
-          <div ref={ring} className="relative will-change-transform" style={{ opacity: 0 }}>
+          {/* On phones the photo is wider than the screen (the hero clips it) so the ring fills the width. */}
+          <div
+            ref={ring}
+            className="relative left-1/2 w-[170%] -translate-x-1/2 will-change-transform sm:left-0 sm:w-full sm:translate-x-0"
+            style={{ opacity: 0 }}
+          >
             <Image
               src="/photos/ring-cutout.webp"
               alt="Sterling silver cluster ring set with cubic zirconia"
               width={1800}
               height={1200}
               priority
-              sizes="(min-width: 1024px) 1024px, 100vw"
+              sizes="(min-width: 1024px) 1024px, (min-width: 640px) 100vw, 170vw"
               className="h-auto w-full"
               style={{
                 WebkitMaskImage: "radial-gradient(ellipse 62% 68% at 50% 52%, #000 55%, transparent 100%)",
