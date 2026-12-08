@@ -1,8 +1,10 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StaffSignInForm } from "@/components/StaffSignInForm";
 import { getStaff } from "@/lib/auth/guard";
+import { publicSiteUrl } from "@/lib/auth/host";
 import { authConfigured } from "@/lib/auth/staff";
 
 export const metadata = { title: "Staff sign in | KenCraft" };
@@ -21,10 +23,6 @@ export default function StaffSignInPage({ searchParams }: { searchParams: Promis
           <SignInBody searchParams={searchParams} />
         </Suspense>
 
-        <p className="mt-6 flex justify-between text-xs">
-          <Link href="/" className="text-accent">‹ Back to site</Link>
-          <Link href="/sign-in" className="text-accent">Buyer sign in ›</Link>
-        </p>
       </div>
     </main>
   );
@@ -34,5 +32,14 @@ async function SignInBody({ searchParams }: { searchParams: Promise<{ next?: str
   const { next } = await searchParams;
   // Already signed in: go straight to the dashboard.
   if (await getStaff()) redirect("/admin");
-  return <StaffSignInForm next={typeof next === "string" ? next : ""} configured={authConfigured()} />;
+  const h = await headers();
+  return (
+    <>
+      <StaffSignInForm next={typeof next === "string" ? next : ""} configured={authConfigured()} />
+      <p className="mt-6 flex justify-between text-xs">
+        <a href={publicSiteUrl(h.get("host"), h.get("x-forwarded-proto"))} className="text-accent">‹ Back to site</a>
+        <Link href="/admin/sign-up" className="text-accent">Request access ›</Link>
+      </p>
+    </>
+  );
 }

@@ -44,3 +44,6 @@ next-env.d.ts
 # Third-party sample products for local preview only. Never commit or deploy.
 /.local-sample/
 /public/local-sample/
+
+# Staff sign-up requests (names, emails, password hashes).
+/.data/

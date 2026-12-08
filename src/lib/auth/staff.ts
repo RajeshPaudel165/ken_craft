@@ -7,6 +7,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { StaffRole } from "./session";
+import { staffStore } from "./store";
 
 const staffSchema = z.array(
   z.object({
@@ -53,33 +54,26 @@ function checkPassword(password: string, stored: string): boolean {
 // A throwaway hash so an unknown email costs the same time as a wrong password.
 const DUMMY = hashPassword("not-a-real-password");
 
-export function authenticate(email: string, password: string): { email: string; name: string; role: StaffRole } | null {
-  const user = loadStaff().find((u) => u.email.toLowerCase() === email.toLowerCase());
-  const ok = checkPassword(password, user?.hash ?? DUMMY);
-  return user && ok ? { email: user.email, name: user.name, role: user.role } : null;
+// Used for customers too. A missing hash takes as long as a wrong password.
+export function passwordMatches(password: string, stored: string | undefined): boolean {
+  return checkPassword(password, stored ?? DUMMY) && !!stored;
 }
 
-// Best-effort brute-force limit: 5 failures per email+IP lock sign-in for 15 minutes.
-// In memory, so on serverless hosting it is per instance. The real build should use a
-// shared store (Redis or the database) and add Turnstile.
-const attempts = new Map<string, { failures: number; lockedUntil: number }>();
-const MAX_FAILURES = 5;
-const LOCK_MS = 15 * 60 * 1000;
+type Account = { email: string; name: string; role: StaffRole };
 
-export function isLocked(key: string): boolean {
-  const a = attempts.get(key);
-  return !!a && a.lockedUntil > Date.now();
+// Who may be signed in right now: command-line accounts, then approved sign-ups.
+export async function findAccount(email: string): Promise<Account | null> {
+  const setup = loadStaff().find((u) => u.email.toLowerCase() === email.toLowerCase());
+  if (setup) return { email: setup.email, name: setup.name, role: setup.role };
+  const r = await (await staffStore()).find(email);
+  return r?.status === "approved" && r.role ? { email: r.email, name: r.name, role: r.role } : null;
 }
-export function recordFailure(key: string): void {
-  const a = attempts.get(key) ?? { failures: 0, lockedUntil: 0 };
-  if (a.lockedUntil && a.lockedUntil <= Date.now()) {
-    a.failures = 0;
-    a.lockedUntil = 0;
-  }
-  a.failures += 1;
-  if (a.failures >= MAX_FAILURES) a.lockedUntil = Date.now() + LOCK_MS;
-  attempts.set(key, a);
-}
-export function clearFailures(key: string): void {
-  attempts.delete(key);
+
+// "pending" is only returned for the right password, so it reveals nothing to guessers.
+export async function authenticate(email: string, password: string): Promise<Account | "pending" | null> {
+  const setup = loadStaff().find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const request = setup ? undefined : await (await staffStore()).find(email);
+  const ok = checkPassword(password, setup?.hash ?? request?.hash ?? DUMMY);
+  if (!ok || (!setup && !request)) return null;
+  return (await findAccount(email)) ?? "pending";
 }

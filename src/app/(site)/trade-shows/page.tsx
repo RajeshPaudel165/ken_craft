@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Container, PageTitle } from "@/components/ui";
 import { tradeShows } from "@/lib/mock";
 
@@ -8,6 +9,11 @@ export default function TradeShowsPage() {
     <>
       <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Trade shows" }]} eyebrow="Meet us" title="Trade shows." sub="See the pieces in person at our booth." />
       <Container>
+        {tradeShows.length === 0 && (
+          <p className="rounded-3xl bg-surface p-10 text-center text-sm text-muted">
+            Our next show has not been announced yet. <Link href="/contact" className="text-accent">Ask us about meeting in person ›</Link>
+          </p>
+        )}
         <ul className="space-y-4">
           {tradeShows.map((s) => (
             <li key={s.name} className="rounded-3xl bg-black p-10 text-white">

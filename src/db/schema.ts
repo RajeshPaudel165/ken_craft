@@ -4,6 +4,7 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -37,11 +38,17 @@ export const staffUser = pgTable("staff_user", {
   id: id(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  roleId: uuid("role_id")
-    .notNull()
-    .references(() => role.id), // one role each
+  roleId: uuid("role_id").references(() => role.id), // one role each; none until approved
+  passwordHash: text("password_hash"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
+});
+
+// Wrong-password lockout, shared by every server.
+export const signInAttempt = pgTable("sign_in_attempt", {
+  key: text("key").primaryKey(), // email and IP address
+  failures: integer("failures").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
 });
 
 // ---------- buyers ----------
@@ -49,6 +56,8 @@ export const buyerAccount = pgTable("buyer_account", {
   id: id(),
   companyName: text("company_name").notNull(),
   phone: text("phone"),
+  taxId: text("tax_id"),
+  mailingList: boolean("mailing_list").notNull().default(false),
   status: accountStatus("status").notNull().default("pending"),
   allowedTerms: paymentTerm("allowed_terms").array().notNull().default(sql`'{}'::payment_term[]`),
   approvedBy: uuid("approved_by").references(() => staffUser.id),
@@ -66,6 +75,12 @@ export const buyerUser = pgTable(
       .references(() => buyerAccount.id),
     email: text("email").notNull().unique(),
     name: text("name").notNull(),
+    passwordHash: text("password_hash"),
+    // Sessions started before this are signed out.
+    passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
+    // One-time reset link: only a hash of its token is kept.
+    resetHash: text("reset_hash").unique(),
+    resetExpiresAt: timestamp("reset_expires_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("buyer_user_account_idx").on(t.buyerAccountId)],
@@ -131,6 +146,11 @@ export const product = pgTable(
     description: text("description"),
     departmentId: uuid("department_id").references(() => department.id),
     status: productStatus("status").notNull().default("draft"),
+    // "staff": managed in the admin site. "sample": a copy of a file product, kept so
+    // carts and orders have something to point at; never listed in the catalog.
+    source: text("source").notNull().default("sample"),
+    departmentSlug: text("department_slug"),
+    collectionSlugs: text("collection_slugs").array().notNull().default(sql`'{}'::text[]`),
     // New arrivals are a flag on the product, not their own table.
     isNewArrival: boolean("is_new_arrival").notNull().default(false),
     newArrivalAt: timestamp("new_arrival_at", { withTimezone: true }),
@@ -247,6 +267,14 @@ export const orders = pgTable(
     subtotal: numeric("subtotal", { precision: 12, scale: 2 }).notNull(),
     printedBy: uuid("printed_by").references(() => staffUser.id),
     printedAt: timestamp("printed_at", { withTimezone: true }),
+    // Given to the customer at checkout; the courier's own number is added on shipping.
+    trackingId: text("tracking_id").unique(),
+    poNumber: text("po_number"),
+    notes: text("notes"),
+    carrier: text("carrier"),
+    carrierTracking: text("carrier_tracking"),
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    confirmationEmailedAt: timestamp("confirmation_emailed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("orders_account_idx").on(t.buyerAccountId, t.createdAt)],
@@ -288,3 +316,26 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_record_idx").on(t.recordType, t.recordId)],
 );
+
+// ---------- uploads and messages ----------
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+// Uploaded files. "product" photos are public; "certificate" files are only ever
+// served to account staff.
+export const storedFile = pgTable("stored_file", {
+  key: text("key").primaryKey(), // random, never the original file name
+  kind: text("kind").notNull(),
+  contentType: text("content_type").notNull(),
+  bytes: bytea("bytes").notNull(),
+  createdAt: createdAt(),
+});
+
+export const message = pgTable("message", {
+  id: id(),
+  kind: text("kind").notNull(), // "contact" or "reset"
+  name: text("name"),
+  email: text("email").notNull(),
+  body: text("body"),
+  createdAt: createdAt(),
+  handledAt: timestamp("handled_at", { withTimezone: true }),
+});

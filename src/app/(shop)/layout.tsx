@@ -1,17 +1,21 @@
+import { Suspense } from "react";
 import { SiteFooter } from "@/components/InfoSections";
 import { SiteHeader } from "@/components/SiteHeader";
-import { demoCart } from "@/lib/mock";
 
-// Signed-in buyer area. When auth lands, this layout becomes the guard:
-// no session, or an account that is not approved, redirects to /sign-in.
+// Signed-in customer area. Each page calls requireBuyer() itself, because a layout
+// does not run again when you move between pages.
 export default function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <SiteHeader buyer cartCount={demoCart.length} />
+      <Suspense fallback={<div className="h-[4.75rem] bg-black" />}>
+        <SiteHeader buyer />
+      </Suspense>
       <div className="bg-[#fff4d6] px-4 py-1.5 text-center text-[11px] text-[#7a5a00]">
-        Demo mode: sample products and prices. Sign-in is not connected yet.
+        Preview: the products and prices shown are samples.
       </div>
-      <main id="main" className="flex-1">{children}</main>
+      <main id="main" className="flex-1">
+        <Suspense fallback={<p className="p-12 text-center text-sm text-muted">Loading…</p>}>{children}</Suspense>
+      </main>
       <SiteFooter />
     </>
   );

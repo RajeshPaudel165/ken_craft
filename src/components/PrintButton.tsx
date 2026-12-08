@@ -1,11 +1,20 @@
 "use client";
 
+import { useTransition } from "react";
+import { markPrintedAction } from "@/app/admin/(panel)/orders/actions";
 import { btnDark } from "./ui";
 
-export function PrintButton() {
-  // Real version: record printed_by / printed_at and add an audit log entry first.
+export function PrintButton({ number }: { number: number }) {
+  const [pending, start] = useTransition();
   return (
-    <button onClick={() => window.print()} className={btnDark}>
+    <button
+      disabled={pending}
+      onClick={() => {
+        window.print();
+        start(() => markPrintedAction(number));
+      }}
+      className={btnDark}
+    >
       Print order
     </button>
   );

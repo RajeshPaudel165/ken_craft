@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { demoCart, ORDER_MINIMUM } from "@/lib/mock";
+import { useTransition } from "react";
+import { setCartQtyAction } from "@/app/(shop)/actions";
+import { cartChanged } from "@/lib/cart-events";
+import { ORDER_MINIMUM } from "@/lib/mock";
+import type { CartLine } from "@/lib/orders";
 import { Thumb } from "./Thumb";
 import { btnGhost, btnPrimary, inputCls, money } from "./ui";
 
-export function CartView() {
-  const [lines, setLines] = useState(demoCart);
+export function CartView({ lines }: { lines: CartLine[] }) {
+  const [pending, start] = useTransition();
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
   const short = Math.max(0, ORDER_MINIMUM - subtotal);
 
-  const setQty = (sku: string, raw: string) =>
-    setLines((ls) => ls.map((l) => (l.sku === sku ? { ...l, qty: Math.max(1, Math.floor(Number(raw) || 1)) } : l)));
+  const setQty = (sku: string, qty: number) =>
+    start(async () => {
+      await setCartQtyAction(sku, qty);
+      cartChanged();
+    });
 
   if (lines.length === 0) {
     return (
@@ -25,24 +31,31 @@ export function CartView() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-      <ul className="divide-y divide-hairline rounded-3xl border border-hairline">
+      <ul aria-busy={pending} className={`divide-y divide-hairline rounded-3xl border border-hairline ${pending ? "opacity-60" : ""}`}>
         {lines.map((l) => (
-          <li key={l.sku} className="flex items-center gap-4 p-5">
-            <Thumb sku={l.sku} className="size-16" />
+          <li key={l.sku} className="flex flex-wrap items-center gap-4 p-5">
+            <Thumb sku={l.sku} src={l.image} className="size-16" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{l.name}</p>
-              <p className="text-[11px] text-muted">{l.sku} · {l.detail}</p>
-              <button onClick={() => setLines((ls) => ls.filter((x) => x.sku !== l.sku))} className="mt-1 text-[11px] text-accent">
+              <p className="text-[11px] text-muted">{l.sku}{l.detail && ` · ${l.detail}`}</p>
+              <button disabled={pending} onClick={() => setQty(l.sku, 0)} className="mt-1 text-[11px] text-accent">
                 Remove
               </button>
             </div>
+            {/* Saved when you leave the field or press Enter; keyed so it shows the saved value. */}
             <input
+              key={l.qty}
               aria-label={`Quantity for ${l.sku}`}
               type="number"
               min={1}
               step={1}
-              value={l.qty}
-              onChange={(e) => setQty(l.sku, e.target.value)}
+              defaultValue={l.qty}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const n = Math.max(1, Math.min(10000, Math.floor(Number(e.target.value) || 1)));
+                e.target.value = String(n);
+                if (n !== l.qty) setQty(l.sku, n);
+              }}
               className={`${inputCls} !w-20 !px-3 !py-2`}
             />
             <p className="w-20 text-right text-sm">{money(l.price)}</p>
@@ -60,7 +73,7 @@ export function CartView() {
             Order minimum is {money(ORDER_MINIMUM)}. Add {money(short)} more to check out.
           </p>
         )}
-        {short > 0 ? (
+        {short > 0 || pending ? (
           <button disabled className={`${btnPrimary} w-full`}>Check out</button>
         ) : (
           <Link href="/checkout" className={`${btnPrimary} w-full`}>Check out</Link>

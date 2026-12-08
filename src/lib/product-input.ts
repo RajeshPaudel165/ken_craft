@@ -1,0 +1,88 @@
+// What a product must look like, whether typed into the form or imported from a sheet.
+import { z } from "zod";
+import { collections, departments } from "./taxonomy";
+
+// Style numbers and SKUs appear in web addresses.
+const code = (label: string) =>
+  z.string().trim().min(1, `${label} is missing.`).max(40, `${label} is too long.`)
+    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, `${label} may only use letters, numbers, dot, dash and underscore.`);
+const option = z.string().trim().max(40).transform((s) => s || undefined);
+
+export const variantSchema = z.object({
+  sku: code("SKU"),
+  size: option,
+  stone: option,
+  finish: option,
+  price: z.string().trim().regex(/^\$?\d{1,6}(\.\d{1,2})?$/, "Price must be a number such as 12.50.")
+    .transform((s) => Number(s.replace("$", "")))
+    .refine((n) => n > 0, "Price must be more than zero."),
+});
+
+export const productSchema = z.object({
+  style: code("Style number"),
+  name: z.string().trim().min(1, "Name is missing.").max(160),
+  description: z.string().trim().max(2000),
+  department: z.string().refine((s) => departments.some((d) => d.slug === s), "Unknown department."),
+  collections: z.array(z.string().refine((s) => collections.some((c) => c.slug === s), "Unknown collection.")),
+  isNew: z.boolean(),
+  variants: z.array(variantSchema).min(1, "Add at least one SKU with a price.").max(60)
+    .refine((v) => new Set(v.map((x) => x.sku.toUpperCase())).size === v.length, "The same SKU is listed twice."),
+});
+
+export type ProductInput = z.infer<typeof productSchema>;
+
+export const importColumns = ["style_number", "name", "description", "department", "collections", "new_arrival", "sku", "size", "stone", "finish", "wholesale_price"] as const;
+
+// Accepts the department's code ("ladies-rings") or its names ("Ladies Rings").
+function departmentSlug(value: string) {
+  const v = value.trim().toLowerCase().replace(/[\s_>/-]+/g, "-");
+  const found = departments.find((d) => d.slug === v || ("parent" in d ? `${d.parent}-${d.name.toLowerCase()}` : d.name.toLowerCase()) === v);
+  return found?.slug ?? value.trim();
+}
+
+// One row per SKU; rows with the same style number make one product.
+export function parseImport(rows: string[][]): { products: ProductInput[]; errors: string[] } {
+  const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+  const missing = ["style_number", "name", "department", "sku", "wholesale_price"].filter((c) => !header.includes(c));
+  if (missing.length) return { products: [], errors: [`The first row must name the columns. Missing: ${missing.join(", ")}.`] };
+
+  const styles = new Map<string, { line: number; raw: Record<string, unknown> & { variants: object[] } }>();
+  rows.slice(1).forEach((row, i) => {
+    if (row.every((c) => !c.trim())) return;
+    const get = (column: string) => (row[header.indexOf(column)] ?? "").trim();
+    const key = get("style_number").toUpperCase();
+    const entry = styles.get(key) ?? {
+      line: i + 2,
+      raw: {
+        style: get("style_number"),
+        name: get("name"),
+        description: get("description"),
+        department: departmentSlug(get("department")),
+        collections: get("collections").split(/[,;|]/).map((c) => c.trim().toLowerCase()).filter(Boolean),
+        isNew: /^(y|yes|true|1|x)$/i.test(get("new_arrival")),
+        variants: [],
+      },
+    };
+    entry.raw.variants.push({ sku: get("sku"), size: get("size"), stone: get("stone"), finish: get("finish"), price: get("wholesale_price") });
+    styles.set(key, entry);
+  });
+
+  const products: ProductInput[] = [];
+  const errors: string[] = [];
+  const skus = new Set<string>();
+  for (const { line, raw } of styles.values()) {
+    const parsed = productSchema.safeParse(raw);
+    if (!parsed.success) {
+      errors.push(`Row ${line} (${raw.style || "no style number"}): ${parsed.error.issues[0].message}`);
+      continue;
+    }
+    const clash = parsed.data.variants.find((v) => skus.has(v.sku.toUpperCase()));
+    if (clash) errors.push(`Row ${line}: SKU ${clash.sku} is used by another style in this file.`);
+    else {
+      parsed.data.variants.forEach((v) => skus.add(v.sku.toUpperCase()));
+      products.push(parsed.data);
+    }
+  }
+  if (!products.length && !errors.length) errors.push("The file has no product rows.");
+  return { products, errors };
+}

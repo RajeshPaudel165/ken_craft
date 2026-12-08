@@ -2,20 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, btnPrimary, btnGhost, Container, LockNote, type Crumb } from "@/components/ui";
-import { findProduct, products } from "@/lib/catalog";
+import { findProduct, getProducts } from "@/lib/catalog";
 import { toPublic } from "@/lib/mock";
 import { findDepartment } from "@/lib/taxonomy";
 
 type Params = { style: string };
 
-export function generateStaticParams(): Params[] {
-  return products.map((p) => ({ style: p.style }));
+export async function generateStaticParams(): Promise<Params[]> {
+  const styles = (await getProducts()).map((p) => ({ style: p.style }));
+  return styles.length ? styles : [{ style: "none" }]; // at least one is required
 }
 
 // Public preview. Uses toPublic(), so wholesale prices never reach this page.
 export default async function PublicProductPage({ params }: { params: Promise<Params> }) {
   const { style } = await params;
-  const found = findProduct(style);
+  const found = await findProduct(style);
   if (!found) notFound();
   const p = toPublic(found);
   const dept = findDepartment(p.department);
@@ -33,7 +34,7 @@ export default async function PublicProductPage({ params }: { params: Promise<Pa
       <div className="mb-6">
         <Breadcrumbs crumbs={crumbs} />
       </div>
-      <div className="grid gap-10 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2 [&>*]:min-w-0">
         <ProductGallery kind={p.art} seed={p.style} collection={p.collections[0]} alt={p.name} count={3} images={p.images} />
         <div>
           {p.isNew && <span className="rounded-full bg-[#c4401d] px-2 py-0.5 text-[9px] font-bold text-white">NEW</span>}

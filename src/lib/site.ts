@@ -173,18 +173,6 @@ export const collectionTiles = [
 }[];
 
 // Placeholder cards until the product database and photos exist.
-export const newArrivals = [
-  { type: "Ring", art: "ring", tint: "bg-larimar", photo: { src: "/photos/ring-stones-white.jpg", alt: "Silver stone-set ring", position: "50% 50%" } },
-  { type: "Bracelet", art: "bracelet", tint: "bg-opal", photo: { src: "/photos/chain-links-grey.jpg", alt: "Heavy silver link bracelet", position: "50% 20%" } },
-  { type: "Earrings", art: "earrings", tint: "bg-ladies", photo: { src: "/photos/hoops-blue.jpg", alt: "Silver cable hoops", position: "50% 50%" } },
-  { type: "Pendant", art: "pendant", tint: "bg-larimar", photo: { src: "/photos/pendant-chain-white.jpg", alt: "Silver chain with a halo-set pendant", position: "50% 80%" } },
-] as const satisfies readonly {
-  type: string;
-  art: ArtKind;
-  tint: string;
-  photo: { src: string; alt: string; position: string };
-}[];
-
 export const reasons = [
   {
     title: "Apply once, online.",

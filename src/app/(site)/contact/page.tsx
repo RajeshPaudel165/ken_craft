@@ -1,5 +1,6 @@
-import { DemoForm } from "@/components/DemoForm";
-import { btnPrimary, Container, Field, inputCls, PageTitle } from "@/components/ui";
+import { contactAction } from "@/app/(site)/public-actions";
+import { ActionForm } from "@/components/ActionForm";
+import { Container, Field, inputCls, PageTitle } from "@/components/ui";
 import { company } from "@/lib/site";
 
 export const metadata = { title: "Contact | KenCraft" };
@@ -16,14 +17,13 @@ export default function ContactPage() {
             <p><a href={`mailto:${company.email}`} className="text-accent">{company.email}</a></p>
             <p className="text-muted">{company.hours}</p>
           </address>
-          <DemoForm next="/contact" className="space-y-4">
+          <ActionForm action={contactAction} submit="Send message" replaceOnSuccess>
             <Field label="Your name" name="name" required autoComplete="name" />
             <Field label="Email" name="email" type="email" required autoComplete="email" />
             <Field label="Message" name="message" required>
-              <textarea name="message" required rows={5} className={inputCls} />
+              <textarea name="message" required rows={5} maxLength={3000} className={inputCls} />
             </Field>
-            <button className={btnPrimary}>Send message</button>
-          </DemoForm>
+          </ActionForm>
         </div>
       </Container>
     </>

@@ -76,8 +76,8 @@ console.log(`  name:  ${name}`);
 console.log(`  role:  ${role}`);
 if (!args.quiet) console.log(`  password: ${password}${generated ? "   (random, shown once; change it by running this again)" : ""}`);
 console.log(`  staff accounts in total: ${users.length}`);
-console.log("\nRestart the dev server if it is running, then sign in at /admin/sign-in.");
-console.log("For the hosted site, add SESSION_SECRET and STAFF_USERS in Vercel > Settings > Environment Variables.");
+console.log("\nRestart the dev server if it is running, then sign in at http://admin.localhost:3000.");
+console.log("For the hosted site, add SESSION_SECRET, STAFF_USERS and ADMIN_HOST in Vercel > Settings > Environment Variables.");
 if (args["show-env"]) {
   console.log(`\nSESSION_SECRET=${secret}`);
   console.log(`STAFF_USERS=${usersJson}`);

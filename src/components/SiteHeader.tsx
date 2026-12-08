@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { buyerSignOutAction } from "@/app/(site)/sign-in/actions";
+import { readCartCount, subscribeCart } from "@/lib/cart-events";
 import { silverGroups } from "@/lib/silver";
 import { collectionTiles, company } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
@@ -23,11 +25,10 @@ const publicLinks: NavItem[] = [
   { label: "Contact", href: "/contact" },
 ];
 
-const buyerLinks: NavItem[] = [
-  { label: "Catalog", href: "/catalog" },
-  { label: "New arrivals", href: "/catalog?new=1", noActive: true },
-  { label: "Orders", href: "/account/orders" },
-  { label: "Account", href: "/account" },
+// Extra links for a signed-in customer, shown in the top bar and the mobile menu.
+const accountLinks: NavItem[] = [
+  { label: "My orders", href: "/account/orders" },
+  { label: "My account", href: "/account" },
 ];
 
 const collectionPhoto = (name: string) => collectionTiles.find((t) => t.title === name)?.photo;
@@ -49,8 +50,15 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; cartCount?: number }) {
+// buyer: set by pages that are only reachable signed in. Everywhere else the cookie says.
+export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean }) {
   const pathname = usePathname();
+  const count = useSyncExternalStore(subscribeCart, readCartCount, () => null);
+  const buyer = signedInPage || count !== null;
+  const cartCount = count ?? 0;
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-buyer", buyer);
+  }, [buyer]);
   // A panel is only "open" for the page it was opened on, so navigating closes everything.
   const [ui, setUi] = useState<{ panel: Panel | null; path: string }>({ panel: null, path: "" });
   const panel = ui.path === pathname ? ui.panel : null;
@@ -118,7 +126,8 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
   };
   const inDepartments = pathname.startsWith("/departments");
   const inCollections = pathname.startsWith("/collections");
-  const links = buyer ? buyerLinks : publicLinks;
+  // Signed in keeps everything a visitor sees, with the priced catalog in front.
+  const links = buyer ? [{ label: "Catalog", href: "/catalog" }, ...publicLinks] : publicLinks;
 
   const linkCls = (active: boolean) =>
     `relative py-1 transition hover:text-white ${active ? "text-white" : "text-white/75"}`;
@@ -154,11 +163,30 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
       >
         Skip to content
       </a>
-      <div className="bg-black px-4 py-1.5 text-center text-[11px] text-white/80">
-        Wholesale only. Sterling silver jewelry since {company.since}. Toll free{" "}
-        <a href={`tel:${company.tollFree.replace(/\D/g, "")}`} className="text-white">
-          {company.tollFree}
-        </a>
+      <div className="flex items-center justify-center gap-6 bg-black px-4 py-1.5 text-center text-[11px] text-white/80">
+        <p className={buyer ? "xl:mr-auto xl:pl-2" : ""}>
+          Wholesale only. Sterling silver jewelry since {company.since}. Toll free{" "}
+          <a href={`tel:${company.tollFree.replace(/\D/g, "")}`} className="text-white">
+            {company.tollFree}
+          </a>
+        </p>
+        {buyer && (
+          <nav aria-label="Your account" className="hidden items-center gap-5 pr-2 xl:flex">
+            {accountLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className={`hover:text-white ${pathname === l.href ? "text-white underline underline-offset-4" : ""}`}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <form action={buyerSignOutAction}>
+              <button className="hover:text-white">Sign out</button>
+            </form>
+          </nav>
+        )}
       </div>
 
       <nav aria-label="Main" className="relative flex h-12 items-center justify-between bg-black/90 px-6 text-xs text-white backdrop-blur">
@@ -166,10 +194,10 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
           KENCRAFT <span className="text-[9px] font-normal tracking-normal text-white/50">inc.</span>
         </Link>
 
-        <ul className="hidden items-center gap-7 xl:flex">
-          {!buyer && trigger("silver", "Silver jewelry", pathname.startsWith("/silver"))}
-          {!buyer && trigger("departments", "Departments", inDepartments)}
-          {!buyer && trigger("collections", "Collections", inCollections)}
+        <ul className={`hidden items-center xl:flex ${buyer ? "gap-5 2xl:gap-7" : "gap-7"}`}>
+          {trigger("silver", "Silver jewelry", pathname.startsWith("/silver"))}
+          {trigger("departments", "Departments", inDepartments)}
+          {trigger("collections", "Collections", inCollections)}
           {links.map((l) => (
             <li key={l.href}>
               <Link href={l.href} aria-current={isActive(l) ? "page" : undefined} className={linkCls(isActive(l))}>
@@ -197,9 +225,6 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
           {buyer ? (
             <>
-              <Link href="/" className="hidden text-white/75 hover:text-white xl:block">
-                Sign out
-              </Link>
               <Link href="/cart" className="flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 font-medium">
                 Cart
                 {cartCount > 0 && (
@@ -368,8 +393,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
           </form>
 
           <ul className="mt-4 divide-y divide-white/10 text-lg font-medium">
-            {!buyer && (
-              <>
+            <>
                 <li>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between py-4">
@@ -423,8 +447,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
                     </ul>
                   </details>
                 </li>
-              </>
-            )}
+            </>
             {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={isActive(l) ? "page" : undefined} className={`block py-4 ${isActive(l) ? "text-accent" : ""}`}>
@@ -432,6 +455,12 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
                 </Link>
               </li>
             ))}
+            {buyer &&
+              accountLinks.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="block py-4">{l.label}</Link>
+                </li>
+              ))}
             {buyer && (
               <li>
                 <Link href="/cart" className="flex items-center justify-between py-4">
@@ -444,7 +473,9 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
           <div className="mt-8 flex flex-wrap gap-3">
             {buyer ? (
-              <Link href="/" className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</Link>
+              <form action={buyerSignOutAction}>
+                <button className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</button>
+              </form>
             ) : (
               <>
                 <Link href="/sign-up" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">Create account</Link>

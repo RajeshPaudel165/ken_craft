@@ -23,7 +23,7 @@ export default async function DepartmentPage({ params }: { params: Promise<Param
   // Siblings let you hop between sub-departments without going back up.
   const siblings = parent ? childDepartments(parent.slug) : [];
   // Public page: toView without prices.
-  const items = productsInDepartment(slug).map((p) => toView(p));
+  const items = (await productsInDepartment(slug)).map((p) => toView(p));
 
   const crumbs: Crumb[] = [
     { label: "Home", href: "/" },

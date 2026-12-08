@@ -4,7 +4,7 @@ import { collectionTiles } from "@/lib/site";
 
 export function CollectionTiles() {
   return (
-    <section className="mx-auto max-w-6xl px-6 pt-20">
+    <section className="mx-auto max-w-6xl px-6 py-20">
       <div data-reveal className="flex items-end justify-between">
         <h2 data-split className="text-4xl font-bold tracking-tight">Explore the collections.</h2>
         <Link href="/departments" className="text-sm text-accent">

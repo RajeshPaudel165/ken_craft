@@ -1,35 +1,58 @@
-import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
-import { money, StatusBadge } from "@/components/ui";
-import { buyerOrders, demoBuyer, orderTotal } from "@/lib/mock";
+import { btnGhost, inputCls, money, StatusBadge } from "@/components/ui";
+import { requireSection } from "@/lib/auth/guard";
+import { listOrders } from "@/lib/orders";
 
 export const metadata = { title: "Orders | KenCraft staff" };
 
-export default async function AdminOrdersPage() {
+const statuses = ["Submitted", "Printed", "Shipped", "Cancelled"];
+
+export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   await requireSection("orders");
+  const { q = "", status = "" } = await searchParams;
+  const needle = String(q).trim().toLowerCase().replace(/^#/, "");
+  const all = await listOrders();
+  const orders = all.filter(
+    (o) =>
+      (!status || o.status === status) &&
+      (!needle || [String(o.number), o.company, o.trackingId, o.carrierTracking, o.poNumber, o.email].some((v) => v?.toLowerCase().includes(needle))),
+  );
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Orders</h1>
-      <p className="mt-1 text-sm text-muted">Review and print submitted orders. Order staff and managers only.</p>
-      <div className="mt-6 overflow-hidden rounded-3xl bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-surface text-xs text-muted">
-            <tr><th className="p-4">Order</th><th className="p-4">Company</th><th className="p-4">Date</th><th className="p-4">Terms</th><th className="p-4">Status</th><th className="p-4 text-right">Total</th></tr>
-          </thead>
-          <tbody>
-            {buyerOrders.map((o) => (
-              <tr key={o.id} className="border-t border-hairline">
-                <td className="p-4"><Link href={`/admin/orders/${o.id}`} className="font-medium text-accent">#{o.id}</Link></td>
-                <td className="p-4">{demoBuyer.company}</td>
-                <td className="p-4">{o.date}</td>
-                <td className="p-4">{o.terms}</td>
-                <td className="p-4"><StatusBadge status={o.status} /></td>
-                <td className="p-4 text-right">{money(orderTotal(o.lines))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="mt-1 text-sm text-muted">Review, print and ship submitted orders. Order staff and managers only.</p>
+      <form role="search" className="mt-5 flex flex-wrap gap-2">
+        <input name="q" defaultValue={q} aria-label="Search orders" placeholder="Order number, company, PO or tracking" className={`${inputCls} !w-80`} />
+        <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-40`}>
+          <option value="">All statuses</option>
+          {statuses.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <button className={btnGhost}>Filter</button>
+      </form>
+      {orders.length === 0 ? (
+        <p className="mt-4 rounded-3xl bg-white p-6 text-sm text-muted">{all.length ? "No orders match." : "No orders yet."}</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto rounded-3xl bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface text-xs text-muted">
+              <tr><th className="p-4">Order</th><th className="p-4">Tracking ID</th><th className="p-4">Company</th><th className="p-4">Date</th><th className="p-4">Terms</th><th className="p-4">Status</th><th className="p-4 text-right">Total</th></tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.number} className="border-t border-hairline">
+                  <td className="p-4"><Link href={`/admin/orders/${o.number}`} className="font-medium text-accent">#{o.number}</Link></td>
+                  <td className="p-4 font-mono text-xs">{o.trackingId}</td>
+                  <td className="p-4">{o.company}</td>
+                  <td className="p-4">{o.date}</td>
+                  <td className="p-4">{o.term}</td>
+                  <td className="p-4"><StatusBadge status={o.status} /></td>
+                  <td className="p-4 text-right">{money(o.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

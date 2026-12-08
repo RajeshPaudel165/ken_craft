@@ -1,59 +1,61 @@
 "use client";
 
-import { useState } from "react";
-import type { AccountStatus, PaymentTerm } from "@/lib/mock";
-import { btnDark, btnGhost, btnPrimary, inputCls, StatusBadge } from "./ui";
+import { useState, useTransition } from "react";
+import { decideAccountAction } from "@/app/admin/(panel)/accounts/actions";
+import { btnDark, btnPrimary, inputCls, StatusBadge } from "./ui";
 
-const allTerms: PaymentTerm[] = ["Net 30", "Net 45", "COD"];
+type Props = {
+  id: string;
+  status: "pending" | "approved" | "declined";
+  terms: string[];
+  reason: string;
+  termLabels: Record<string, string>;
+};
 
-export function ReviewControls({ initial, certificate }: { initial: AccountStatus; certificate: string }) {
-  const [status, setStatus] = useState<AccountStatus>(initial);
-  const [terms, setTerms] = useState<PaymentTerm[]>(["COD"]);
-  const [reason, setReason] = useState("");
-  const [viewed, setViewed] = useState(false);
+export function ReviewControls({ id, status, terms, reason, termLabels }: Props) {
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
 
-  const toggle = (t: PaymentTerm) => setTerms((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  // Submitted by hand so the ticked boxes and typed reason stay if something fails.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+    const data = new FormData(event.currentTarget, submitter);
+    start(async () => setError((await decideAccountAction({}, data)).error ?? ""));
+  };
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-3xl bg-white p-7">
-        <h2 className="text-sm font-semibold">Resale certificate</h2>
-        <p className="mt-1 text-xs text-muted">Stored privately. Each view is logged and uses a link that expires in minutes.</p>
-        <div className="mt-4 flex items-center gap-3">
-          <span className="rounded-xl bg-surface px-3 py-2 text-xs">{certificate}</span>
-          <button onClick={() => setViewed(true)} className={btnGhost}>View certificate</button>
+    <form onSubmit={submit} className="rounded-3xl bg-white p-7">
+      <input type="hidden" name="id" value={id} />
+      <div className="flex items-center gap-3">
+        <h2 className="text-sm font-semibold">Decision</h2>
+        <StatusBadge status={status} />
+      </div>
+      <p className="mt-2 text-xs text-muted">Check the resale certificate sent to sales@kencraft.com before approving.</p>
+
+      <fieldset className="mt-4">
+        <legend className="text-xs font-medium">Allowed payment terms</legend>
+        <div className="mt-2 flex gap-5">
+          {Object.entries(termLabels).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="terms" value={value} defaultChecked={terms.length ? terms.includes(value) : value === "cod"} className="size-4 accent-[#0066cc]" />
+              {label}
+            </label>
+          ))}
         </div>
-        {viewed && <p role="status" className="mt-3 text-xs text-muted">Demo: this would open a short-lived signed link and add an audit log entry.</p>}
-      </section>
+      </fieldset>
 
-      <section className="rounded-3xl bg-white p-7">
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold">Decision</h2>
-          <StatusBadge status={status} />
-        </div>
+      <label className="mt-5 block text-xs font-medium">
+        Reason if declined (kept on file; not emailed)
+        <textarea name="reason" defaultValue={reason} rows={3} maxLength={500} className={`${inputCls} mt-1.5`} />
+      </label>
 
-        <fieldset className="mt-4">
-          <legend className="text-xs font-medium">Allowed payment terms</legend>
-          <div className="mt-2 flex gap-5">
-            {allTerms.map((t) => (
-              <label key={t} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={terms.includes(t)} onChange={() => toggle(t)} className="size-4 accent-[#0066cc]" />
-                {t}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-[#fde4e1] p-3 text-xs text-[#9b2c1f]">{error}</p>}
 
-        <label className="mt-5 block text-xs font-medium">
-          Reason (sent to the applicant if declined)
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={`${inputCls} mt-1.5`} />
-        </label>
-
-        <div className="mt-5 flex gap-3">
-          <button disabled={terms.length === 0} onClick={() => setStatus("approved")} className={btnPrimary}>Approve and email</button>
-          <button onClick={() => setStatus("declined")} className={btnDark}>Decline and email</button>
-        </div>
-      </section>
-    </div>
+      <div className="mt-5 flex gap-3">
+        <button name="decision" value="approve" disabled={pending} className={btnPrimary}>Approve</button>
+        <button name="decision" value="decline" disabled={pending} className={btnDark}>Decline</button>
+      </div>
+    </form>
   );
 }

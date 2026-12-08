@@ -14,7 +14,7 @@ export default async function CollectionPage({ params }: { params: Promise<Param
   const { slug } = await params;
   const coll = findCollection(slug);
   if (!coll) notFound();
-  const items = productsInCollection(slug).map((p) => toView(p));
+  const items = (await productsInCollection(slug)).map((p) => toView(p));
 
   return (
     <>

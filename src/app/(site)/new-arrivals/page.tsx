@@ -5,8 +5,8 @@ import { toView } from "@/lib/mock";
 
 export const metadata = { title: "New arrivals | KenCraft" };
 
-export default function NewArrivalsPage() {
-  const items = newArrivalProducts().map((p) => toView(p));
+export default async function NewArrivalsPage() {
+  const items = (await newArrivalProducts()).map((p) => toView(p));
   return (
     <>
       <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "New arrivals" }]} eyebrow="Just added" title="New arrivals." sub="The latest styles from KenCraft. Wholesale prices open once your account is approved." />

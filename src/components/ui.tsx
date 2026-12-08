@@ -113,7 +113,7 @@ export function Field({
 
 export function LockNote({ className = "" }: { className?: string }) {
   return (
-    <p className={`flex items-center gap-1.5 text-[11px] text-muted ${className}`}>
+    <p data-guest className={`flex items-center gap-1.5 text-[11px] text-muted ${className}`}>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <rect x="4" y="11" width="16" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -131,7 +131,10 @@ export function StatusBadge({ status }: { status: string }) {
     Printed: "bg-[#dff5e3] text-[#17622b]",
     Acknowledged: "bg-[#e3eefb] text-[#0b4f9c]",
     Submitted: "bg-[#fff4d6] text-[#7a5a00]",
+    Shipped: "bg-[#dff5e3] text-[#17622b]",
+    Cancelled: "bg-[#fde4e1] text-[#9b2c1f]",
     draft: "bg-surface text-muted",
+    sample: "bg-[#e3eefb] text-[#0b4f9c]",
     published: "bg-[#dff5e3] text-[#17622b]",
   };
   return (

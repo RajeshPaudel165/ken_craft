@@ -1,20 +1,36 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState, useTransition } from "react";
+import { addToCartAction } from "@/app/(shop)/actions";
+import { cartChanged } from "@/lib/cart-events";
 import type { Variant } from "@/lib/mock";
 import { btnPrimary, inputCls, money } from "./ui";
 
 export function AddToCart({ variants }: { variants: Variant[] }) {
   const [qty, setQty] = useState<Record<string, number>>({});
-  const [added, setAdded] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [pending, start] = useTransition();
 
   const lines = variants.filter((v) => (qty[v.sku] ?? 0) > 0);
   const total = lines.reduce((s, v) => s + v.price * (qty[v.sku] ?? 0), 0);
 
+  const add = () =>
+    start(async () => {
+      try {
+        const result = await addToCartAction(lines.map((v) => ({ sku: v.sku, qty: qty[v.sku] })));
+        if (result.error) return setNotice(result.error);
+        setQty({});
+        setNotice("added");
+        cartChanged();
+      } catch {
+        setNotice("Could not add to the cart. Please try again.");
+      }
+    });
+
   return (
     <div>
-      <div className="overflow-hidden rounded-2xl border border-hairline">
+      <div className="overflow-x-auto rounded-2xl border border-hairline">
         <table className="w-full text-left text-xs">
           <thead className="bg-surface text-muted">
             <tr>
@@ -39,9 +55,9 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
                     inputMode="numeric"
                     value={qty[v.sku] ?? ""}
                     onChange={(e) => {
-                      setAdded(false);
+                      setNotice("");
                       // whole, non-negative quantities only
-                      const n = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                      const n = Math.max(0, Math.min(10000, Math.floor(Number(e.target.value) || 0)));
                       setQty((q) => ({ ...q, [v.sku]: n }));
                     }}
                     className={`${inputCls} !px-2 !py-2`}
@@ -53,13 +69,15 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         </table>
       </div>
       <div className="mt-5 flex items-center gap-4">
-        <button disabled={lines.length === 0} onClick={() => setAdded(true)} className={btnPrimary}>
-          Add to cart{total > 0 ? ` · ${money(total)}` : ""}
+        <button disabled={lines.length === 0 || pending} onClick={add} className={btnPrimary}>
+          {pending ? "Adding…" : `Add to cart${total > 0 ? ` · ${money(total)}` : ""}`}
         </button>
-        {added && (
+        {notice === "added" ? (
           <span role="status" className="text-xs text-muted">
-            Added (demo). <Link href="/cart" className="text-accent">View cart ›</Link>
+            Added. <Link href="/cart" className="text-accent">View cart ›</Link>
           </span>
+        ) : (
+          notice && <span role="alert" className="text-xs text-[#9b2c1f]">{notice}</span>
         )}
       </div>
     </div>

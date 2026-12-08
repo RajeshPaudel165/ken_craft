@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ORDER_MINIMUM, tradeShows } from "@/lib/mock";
 import { company, reasons, steps } from "@/lib/site";
 
 export function QualityBlock() {
@@ -15,8 +16,7 @@ export function QualityBlock() {
           <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">925 sterling silver</p>
           <h2 data-split className="mt-2 text-4xl font-bold tracking-tight">The metal your customers ask for.</h2>
           <p className="mt-4 text-sm text-muted">
-            Sterling silver is 92.5% pure silver, which is where the 925 stamp comes from.{" "}
-            [ADD KENCRAFT&apos;S QUALITY DETAILS: stamping, plating, nickel-free, warranty.]
+            Sterling silver is 92.5% pure silver, which is where the 925 stamp comes from.
           </p>
           <Link href="/faq" className="mt-4 inline-block text-sm text-accent">
             Read our FAQ ›
@@ -53,7 +53,7 @@ export function HowItWorks() {
     <section className="mx-auto max-w-5xl px-6 py-24 text-center">
       <h2 data-split className="text-4xl font-bold tracking-tight">How wholesale works.</h2>
       <p data-reveal className="mt-3 text-sm text-muted">
-        Order minimum [ORDER MINIMUM]. Prices open as soon as your account is approved.
+        Order minimum ${ORDER_MINIMUM}. Prices open as soon as your account is approved.
       </p>
       <ol data-stagger className="mt-10 grid gap-4 text-left md:grid-cols-3">
         {steps.map((s, i) => (
@@ -64,21 +64,24 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <Link data-magnetic href="/sign-up" className="mt-10 inline-block rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white">
+      <Link data-guest data-magnetic href="/sign-up" className="mt-10 inline-block rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white">
         Start your application
       </Link>
     </section>
   );
 }
 
+// Only shown when a show is listed in lib/mock.ts.
 export function TradeShow() {
+  const show = tradeShows[0];
+  if (!show) return null;
   return (
     <section className="mx-auto max-w-6xl px-6 pb-24">
       <div data-reveal className="flex items-center justify-between gap-6 overflow-hidden rounded-[2rem] bg-black p-10 text-white md:p-14">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60">Next trade show</p>
-          <h2 className="mt-3 text-4xl font-bold">[SHOW NAME]</h2>
-          <p className="mt-2 text-sm text-white/70">[DATES] · [VENUE, CITY] · Booth [NUMBER]</p>
+          <h2 className="mt-3 text-4xl font-bold">{show.name}</h2>
+          <p className="mt-2 text-sm text-white/70">{show.dates} · {show.venue} · Booth {show.booth}</p>
           <Link href="/trade-shows" className="mt-6 inline-block rounded-full bg-white px-4 py-2 text-xs font-medium text-black">
             Full show schedule
           </Link>
@@ -101,7 +104,7 @@ export function SiteFooter() {
   const head = "mb-3 text-xs font-semibold";
   return (
     <footer className="overflow-hidden border-t border-hairline bg-surface px-6 pt-14">
-      <div data-stagger className="mx-auto grid max-w-6xl gap-10 md:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-4">
         <div>
           <p className="text-sm font-bold tracking-[0.25em]">KENCRAFT</p>
         </div>
@@ -121,10 +124,11 @@ export function SiteFooter() {
         <div>
           <h3 className={head}>Wholesale account</h3>
           <ul className={col}>
-            <li><Link href="/sign-up">Create account</Link></li>
-            <li><Link href="/sign-in">Sign in</Link></li>
+            <li data-guest><Link href="/sign-up">Create account</Link></li>
+            <li data-guest><Link href="/sign-in">Sign in</Link></li>
+            <li><Link href="/account">Your account</Link></li>
             <li><Link href="/account/orders">Order history</Link></li>
-            <li><Link href="/forgot-password">Reset password</Link></li>
+            <li data-guest><Link href="/forgot-password">Reset password</Link></li>
             <li><Link href="/trade-shows">Trade shows</Link></li>
             <li><Link href="/faq">FAQ</Link></li>
             <li><Link href="/contact">Contact</Link></li>
@@ -142,15 +146,9 @@ export function SiteFooter() {
       </div>
       <p className="mx-auto mt-10 flex max-w-6xl justify-between text-[11px] text-muted">
         <span>© {company.legalName}, a New York jewelry wholesaler since {company.since}.</span>
-        <span>
-          Wholesale only. Prices shown to approved accounts. ·{" "}
-          <Link href="/admin/sign-in" className="underline decoration-dotted underline-offset-2 hover:text-foreground">
-            Staff login
-          </Link>
-        </span>
+        <span>Wholesale only. Prices shown to approved accounts.</span>
       </p>
       <p
-        data-chars
         aria-hidden="true"
         className="mt-10 select-none text-center text-[17vw] font-black leading-[0.82] tracking-tighter text-black/[0.07]"
       >

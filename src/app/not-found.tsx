@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteFooter } from "@/components/InfoSections";
 
 export const metadata = { title: "Page not found | KenCraft" };
 
@@ -13,6 +14,7 @@ const links = [
 
 export default function NotFound() {
   return (
+    <>
     <main id="main" className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center text-white">
       <p className="text-sm font-bold tracking-[0.25em]">KENCRAFT</p>
       <p className="serif-italic mt-10 text-7xl text-accent">404</p>
@@ -30,5 +32,7 @@ export default function NotFound() {
         ))}
       </ul>
     </main>
+    <SiteFooter />
+    </>
   );
 }

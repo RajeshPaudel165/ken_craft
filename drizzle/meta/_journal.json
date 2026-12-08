@@ -15,6 +15,34 @@
       "when": 1796236849191,
       "tag": "0001_audit_append_only_and_search",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796715426760,
+      "tag": "0002_loose_mockingbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796716397300,
+      "tag": "0003_smiling_thena",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796717283285,
+      "tag": "0004_daily_eternals",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796718348052,
+      "tag": "0005_colorful_zuras",
+      "breakpoints": true
     }
   ]
 }

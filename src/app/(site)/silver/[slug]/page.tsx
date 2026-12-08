@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle } from "@/components/ui";
-import { products } from "@/lib/catalog";
+import { getProducts } from "@/lib/catalog";
 import { toView } from "@/lib/mock";
 import { findSilver, matchesSilver, silverGroups } from "@/lib/silver";
 
@@ -20,7 +20,7 @@ export default async function SilverCategoryPage({ params }: { params: Promise<P
   // The collections column has no single kind, so its heading means "any of these".
   const wanted = item === group && !group.kind ? group.items : [item];
   // Public page: toView without prices.
-  const items = products.filter((p) => wanted.some((w) => matchesSilver(p, w))).map((p) => toView(p));
+  const items = (await getProducts()).filter((p) => wanted.some((w) => matchesSilver(p, w))).map((p) => toView(p));
 
   return (
     <>

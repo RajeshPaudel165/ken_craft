@@ -3,14 +3,25 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // Short, memorable addresses for the staff sign-in page.
-  async redirects() {
+  partialPrefetching: true,
+  // Room for a certificate or a batch of product photos.
+  experimental: { serverActions: { bodySizeLimit: "10mb" } },
+  // Basic browser protections for every page.
+  async headers() {
     return [
-      { source: "/staff", destination: "/admin/sign-in", permanent: false },
-      { source: "/admin/login", destination: "/admin/sign-in", permanent: false },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
     ];
   },
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

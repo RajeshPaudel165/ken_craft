@@ -59,61 +59,18 @@ export const toPublic = (p: Product): PublicProduct => ({
 
 export const fromPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
 
-// ---------- buyers, orders, staff (demo) ----------
-export type PaymentTerm = "Net 30" | "Net 45" | "COD";
+// ---------- ordering ----------
 export const ORDER_MINIMUM = 250; // placeholder until the client confirms
 
-export const demoBuyer = {
-  company: "Harbor Street Jewelers",
-  user: "Dana Whitfield",
-  email: "dana@harborstreet.example",
-  terms: ["Net 30", "COD"] as PaymentTerm[],
-  address: { line1: "48 Harbor St.", city: "Portland", state: "ME", postalCode: "04101", country: "US" },
-};
-
-export const buyerOrders = [
-  { id: "10042", date: "2026-11-18", terms: "Net 30" as PaymentTerm, status: "Printed", lines: [{ sku: "KC1002-7", name: "Opal Halo Ring", qty: 12, price: 18 }, { sku: "KC1003-4", name: "CZ Stud Earrings", qty: 24, price: 6.75 }] },
-  { id: "10031", date: "2026-10-29", terms: "COD" as PaymentTerm, status: "Acknowledged", lines: [{ sku: "KC1007-20", name: "Rope Chain", qty: 10, price: 31 }] },
-  { id: "10017", date: "2026-09-30", terms: "Net 30" as PaymentTerm, status: "Printed", lines: [{ sku: "KC1011-18", name: "Opal Pendant", qty: 20, price: 18 }] },
-];
-
-export const orderTotal = (lines: { qty: number; price: number }[]) =>
-  lines.reduce((sum, l) => sum + l.qty * l.price, 0);
-
-export type AccountStatus = "pending" | "approved" | "declined";
-export const applications = [
-  { id: "a1", company: "Coastal Gems LLC", contact: "Maria Lopez", email: "maria@coastalgems.example", phone: "(305) 555-0141", city: "Miami, FL", status: "pending" as AccountStatus, submitted: "2026-12-01", certificate: "resale-certificate.pdf" },
-  { id: "a2", company: "Pine & Silver", contact: "Tom Hale", email: "tom@pineandsilver.example", phone: "(802) 555-0188", city: "Burlington, VT", status: "pending" as AccountStatus, submitted: "2026-11-29", certificate: "vt-resale.jpg" },
-  { id: "a3", company: "Harbor Street Jewelers", contact: "Dana Whitfield", email: "dana@harborstreet.example", phone: "(207) 555-0119", city: "Portland, ME", status: "approved" as AccountStatus, submitted: "2026-06-12", certificate: "harbor-st.pdf" },
-  { id: "a4", company: "Quick Trinkets", contact: "Lee Park", email: "lee@quicktrinkets.example", phone: "(213) 555-0102", city: "Los Angeles, CA", status: "declined" as AccountStatus, submitted: "2026-11-02", certificate: "cert.png" },
-];
-
-export const staffMembers = [
-  { id: "s1", name: "Ken R.", email: "ken@kencraft.example", role: "manager" },
-  { id: "s2", name: "Priya S.", email: "priya@kencraft.example", role: "account" },
-  { id: "s3", name: "Marcus T.", email: "marcus@kencraft.example", role: "catalog" },
-  { id: "s4", name: "Elena V.", email: "elena@kencraft.example", role: "order" },
-];
-
-export const auditEntries = [
-  { at: "2026-12-02 09:14", who: "Priya S.", action: "approved account", record: "Harbor Street Jewelers" },
-  { at: "2026-12-02 09:02", who: "Priya S.", action: "viewed resale certificate", record: "Coastal Gems LLC" },
-  { at: "2026-12-01 16:40", who: "Marcus T.", action: "published product", record: "KC1009" },
-  { at: "2026-12-01 16:31", who: "Marcus T.", action: "imported Excel (48 rows)", record: "catalog" },
-  { at: "2026-12-01 11:05", who: "Elena V.", action: "printed order", record: "#10042" },
-  { at: "2026-11-30 10:20", who: "Ken R.", action: "changed role to order", record: "Elena V." },
-];
-
-export const tradeShows = [
-  { name: "[SHOW NAME]", dates: "[DATES]", venue: "[VENUE, CITY]", booth: "[NUMBER]" },
-];
+// Add the next show here and it appears on the home page and the trade shows page.
+export const tradeShows: { name: string; dates: string; venue: string; booth: string }[] = [];
 
 export const faqs = [
   { q: "Do you sell to the public?", a: "No. KenCraft is wholesale only. We sell to retailers with a valid resale certificate." },
   { q: "How do I get wholesale prices?", a: "Apply for a wholesale account. Once our team approves your application, you can sign in and see prices." },
   { q: "What payment terms are available?", a: "Approved accounts can be set up for Net 30, Net 45 or COD. Your available terms are shown at checkout." },
-  { q: "Is there an order minimum?", a: `Yes. The minimum is $${ORDER_MINIMUM} per order. [CONFIRM ORDER MINIMUM]` },
-  { q: "What is sterling silver?", a: "Sterling silver is 92.5% pure silver, marked 925. [ADD KENCRAFT'S QUALITY DETAILS: stamping, plating, nickel-free, warranty.]" },
+  { q: "Is there an order minimum?", a: `Yes. The minimum is $${ORDER_MINIMUM} per order.` },
+  { q: "What is sterling silver?", a: "Sterling silver is 92.5% pure silver, marked 925." },
   { q: "Can I see you in person?", a: "Yes. We exhibit at trade shows. See the trade shows page for the next one." },
 ];
 
@@ -131,6 +88,7 @@ export type ProductView = {
   skus: string[];
   image?: string;
   from?: number;
+  quickSku?: string; // set when there is only one SKU, so the card can add it directly
 };
 
 export const toView = (p: Product, withPrice = false): ProductView => ({
@@ -144,15 +102,8 @@ export const toView = (p: Product, withPrice = false): ProductView => ({
   finishes: [...new Set(p.variants.flatMap((x) => (x.finish ? [x.finish] : [])))],
   skus: p.variants.map((x) => x.sku),
   image: p.images?.[0],
-  ...(withPrice ? { from: fromPrice(p) } : {}),
+  ...(withPrice ? { from: fromPrice(p), ...(p.variants.length === 1 ? { quickSku: p.variants[0].sku } : {}) } : {}),
 });
-
-// Starting cart for the demo; real carts will live in cart / cart_item.
-export const demoCart = [
-  { sku: "KC1002-7", name: "Opal Halo Ring", detail: "Size 7 · Opal · Rhodium", qty: 12, price: 18 },
-  { sku: "KC1003-4", name: "CZ Stud Earrings", detail: "4mm · CZ · Rhodium", qty: 24, price: 6.75 },
-  { sku: "KC1007-20", name: 'Rope Chain', detail: '20" · Polished', qty: 6, price: 31 },
-];
 
 // Look up the drawing for a SKU (cart lines, order lines, admin tables).
 export const thumbFor = (sku: string): { art: ArtKind; collection?: string } => {
