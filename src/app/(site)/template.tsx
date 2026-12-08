@@ -1,4 +1,3 @@
-import { CustomCursor } from "@/components/CustomCursor";
 import { PageCurtain } from "@/components/PageCurtain";
 import { ScrollEffects } from "@/components/ScrollEffects";
 import { ScrollProgress } from "@/components/ScrollProgress";
@@ -14,7 +13,6 @@ export default function SiteTemplate({ children }: { children: React.ReactNode }
         </style>
       </noscript>
       <PageCurtain />
-      <CustomCursor />
       <ScrollProgress />
       <ScrollEffects />
       {children}
