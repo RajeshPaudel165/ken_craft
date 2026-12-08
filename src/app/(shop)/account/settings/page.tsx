@@ -2,6 +2,7 @@ import Link from "next/link";
 import { saveSettingsAction, signOutEverywhereAction } from "@/app/(shop)/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { btnGhost, Field, inputCls } from "@/components/ui";
+import { emailReady } from "@/lib/email";
 import { requireBuyer } from "@/lib/buyer-auth";
 import { paymentTerms, type Term } from "@/lib/buyers";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Settings | KenCraft" };
 export default async function SettingsPage() {
   const buyer = await requireBuyer();
   const terms = (Object.keys(paymentTerms) as Term[]).filter((t) => buyer.terms.includes(paymentTerms[t]));
-  const mail = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  const mail = emailReady();
   const box = "rounded-3xl border border-hairline p-7";
   const check = (name: string, label: string, on: boolean) => (
     <label className="flex items-center gap-2 text-sm">

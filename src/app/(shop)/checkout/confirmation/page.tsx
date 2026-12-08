@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { btnDark, btnGhost, Container, money } from "@/components/ui";
+import { emailReady } from "@/lib/email";
 import { requireBuyer } from "@/lib/buyer-auth";
 import { findOrder } from "@/lib/orders";
 
@@ -12,7 +13,7 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
   const order = await findOrder(String(number), buyer.accountId);
   if (!order) redirect("/account/orders");
   // Only promise an email when the server is able to send one.
-  const mail = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  const mail = emailReady();
 
   return (
     <Container className="max-w-xl pt-24 text-center">

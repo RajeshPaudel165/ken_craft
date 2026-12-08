@@ -39,7 +39,7 @@ Each SKU is in stock, made to order or out of stock (set in the product form or 
 
 Customer sessions end after 12 hours without a visit, and after 7 days at most.
 
-Order emails are only sent when `RESEND_API_KEY` and `EMAIL_FROM` are set (see `.env.example`). Set `SITE_URL` too, so the emails can link to the order.
+Order emails are only sent when either `GMAIL_USER` and `GMAIL_APP_PASSWORD`, or `RESEND_API_KEY` and `EMAIL_FROM`, are set (see `.env.example`). Gmail wins if both are. Set `SITE_URL` too, so the emails can link to the order.
 
 Applicants can upload a resale certificate; only account staff can download it, and each download is logged.
 

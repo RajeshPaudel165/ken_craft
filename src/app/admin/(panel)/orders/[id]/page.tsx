@@ -4,6 +4,7 @@ import { cancelOrderAction, changeOrderAction, markShippedAction, staffNoteActio
 import { ActionForm } from "@/components/ActionForm";
 import { PrintButton } from "@/components/PrintButton";
 import { btnDark, btnGhost, inputCls, money, StatusBadge } from "@/components/ui";
+import { emailReady } from "@/lib/email";
 import { requireSection } from "@/lib/auth/guard";
 import { findOrder } from "@/lib/orders";
 
@@ -13,7 +14,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const o = await findOrder(id);
   if (!o) notFound();
   const a = o.shipTo;
-  const mail = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  const mail = emailReady();
 
   return (
     <div className="max-w-3xl print:max-w-none">
