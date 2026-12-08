@@ -1,7 +1,7 @@
 // Department and collection names. No product or price data lives here, so client
 // components (menus, filters) can import it without shipping wholesale prices.
 export const departments = [
-  { slug: "ladies", name: "Ladies", blurb: "Rings, earrings, pendants and bracelets." },
+  { slug: "ladies", name: "Women", blurb: "Rings, earrings, pendants and bracelets." },
   { slug: "ladies-rings", name: "Rings", parent: "ladies", blurb: "" },
   { slug: "ladies-earrings", name: "Earrings", parent: "ladies", blurb: "" },
   { slug: "ladies-pendants", name: "Pendants", parent: "ladies", blurb: "" },

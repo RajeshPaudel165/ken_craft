@@ -48,7 +48,7 @@ export default async function DepartmentPage({ params }: { params: Promise<Param
             {parent && (
               <li>
                 <Link href={`/departments/${parent.slug}`} className="rounded-full bg-surface px-4 py-2 hover:bg-hairline">
-                  All {parent.name.toLowerCase()}
+                  View all
                 </Link>
               </li>
             )}

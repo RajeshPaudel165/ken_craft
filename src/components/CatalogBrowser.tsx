@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { ProductView } from "@/lib/mock";
-import { collections, topDepartments } from "@/lib/taxonomy";
+import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
 import { ProductCard } from "./ProductCard";
 import { QuickAdd } from "./QuickAdd";
 import { btnGhost, inputCls } from "./ui";
@@ -12,15 +12,16 @@ type Props = {
   basePath: string; // where product links go: /products or /catalog
   initialQuery?: string;
   initialNew?: boolean;
+  initialDept?: string;
   dense?: boolean;
 };
 
 const parentOf = (slug: string) => slug.split("-")[0];
 const PAGE = 24;
 
-export function CatalogBrowser({ products, basePath, initialQuery = "", initialNew = false, dense = false }: Props) {
+export function CatalogBrowser({ products, basePath, initialQuery = "", initialNew = false, initialDept = "", dense = false }: Props) {
   const [q, setQ] = useState(initialQuery);
-  const [dept, setDept] = useState("");
+  const [dept, setDept] = useState(initialDept);
   const [coll, setColl] = useState("");
   const [stone, setStone] = useState("");
   const [finish, setFinish] = useState("");
@@ -75,7 +76,6 @@ export function CatalogBrowser({ products, basePath, initialQuery = "", initialN
           <label htmlFor="cq" className="mb-1.5 block text-xs font-medium">Name or SKU</label>
           <input id="cq" value={q} onChange={(e) => narrow(setQ)(e.target.value)} placeholder="e.g. KC1002" className={inputCls} />
         </div>
-        <Select label="Department" value={dept} onChange={narrow(setDept)} options={topDepartments.map((d) => [d.slug, d.name])} />
         <Select label="Collection" value={coll} onChange={narrow(setColl)} options={collections.map((c) => [c.slug, c.name])} />
         <Select label="Stone" value={stone} onChange={narrow(setStone)} options={stones.map((s) => [s, s])} />
         <Select label="Finish" value={finish} onChange={narrow(setFinish)} options={finishes.map((s) => [s, s])} />
@@ -87,6 +87,25 @@ export function CatalogBrowser({ products, basePath, initialQuery = "", initialN
       </aside>
 
       <section aria-live="polite" className="min-w-0">
+        <div role="group" aria-label="Shop for" className="mb-3 flex flex-wrap gap-6 border-b border-hairline text-sm font-semibold uppercase tracking-wide">
+          {[{ slug: "", name: "All" }, ...topDepartments].map((d) => {
+            const on = parentOf(dept) === d.slug;
+            return (
+              <button key={d.slug} type="button" aria-pressed={on} onClick={() => narrow(setDept)(d.slug)} className={`-mb-px border-b-2 pb-3 uppercase ${on ? "border-black" : "border-transparent text-muted hover:text-black"}`}>
+                {d.name}
+              </button>
+            );
+          })}
+        </div>
+        {childDepartments(parentOf(dept)).length > 0 && (
+          <div role="group" aria-label="Type" className="mb-4 flex flex-wrap gap-2 text-xs">
+            {[{ slug: parentOf(dept), name: "View all" }, ...childDepartments(parentOf(dept))].map((c) => (
+              <button key={c.slug} type="button" aria-pressed={dept === c.slug} onClick={() => narrow(setDept)(c.slug)} className={`rounded-full px-4 py-2 ${dept === c.slug ? "bg-black text-white" : "bg-surface hover:bg-hairline"}`}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
           <p className="text-muted">{results.length} {results.length === 1 ? "style" : "styles"}</p>
           <label className="flex items-center gap-2">

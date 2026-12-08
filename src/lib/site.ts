@@ -31,7 +31,7 @@ export type ArtKind =
   | "bracelet";
 
 export const quickCategories = [
-  { label: "Ladies", href: "/departments/ladies", tint: "bg-ladies", photo: { src: "/photos/bracelet-hearts-white.jpg", position: "50% 50%" } },
+  { label: "Women", href: "/departments/ladies", tint: "bg-ladies", photo: { src: "/photos/bracelet-hearts-white.jpg", position: "50% 50%" } },
   { label: "Men", href: "/departments/men", tint: "bg-men", photo: { src: "/photos/ring-cluster-dark.jpg", position: "55% 50%" } },
   { label: "Kids", href: "/departments/kids", tint: "bg-kids", photo: { src: "/photos/ring-pedestal-cream.jpg", position: "60% 62%" } },
   { label: "Chain", href: "/departments/chain", tint: "bg-chains", photo: { src: "/photos/chain-links-grey.jpg", position: "50% 20%" } },
@@ -118,7 +118,7 @@ export const collectionTiles = [
   },
   {
     kind: "Department",
-    title: "Ladies",
+    title: "Women",
     blurb: "Rings, earrings, pendants and bracelets.",
     href: "/departments/ladies",
     art: "earrings",

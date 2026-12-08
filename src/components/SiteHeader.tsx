@@ -8,17 +8,19 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { buyerSignOutAction } from "@/app/(site)/sign-in/actions";
 import { readCartCount, subscribeCart } from "@/lib/cart-events";
+import { ORDER_MINIMUM } from "@/lib/mock";
 import { silverGroups } from "@/lib/silver";
-import { collectionTiles, company, pdfCatalogs } from "@/lib/site";
+import { collectionTiles, company, pdfCatalogs, quickCategories } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
 
 gsap.registerPlugin(ScrollTrigger);
 
-type Panel = "silver" | "departments" | "collections" | "mobile" | "search";
+type Shop = (typeof topDepartments)[number]["slug"];
+type Panel = Shop | "silver" | "collections" | "mobile" | "search";
 type NavItem = { label: string; href: string; noActive?: boolean };
 
-const publicLinks: NavItem[] = [
-  { label: "New arrivals", href: "/new-arrivals" },
+// The plain links at the end of the menu bar.
+const infoLinks: NavItem[] = [
   ...(pdfCatalogs.length ? [{ label: "Catalogs", href: "/catalogs" }] : []),
   { label: "Trade shows", href: "/trade-shows" },
   { label: "FAQ", href: "/faq" },
@@ -32,6 +34,43 @@ const accountLinks: NavItem[] = [
 ];
 
 const collectionPhoto = (name: string) => collectionTiles.find((t) => t.title === name)?.photo;
+const isShop = (panel: Panel | null) => topDepartments.some((d) => d.slug === panel);
+
+const tel = (n: string) => `tel:${n.replace(/\D/g, "")}`;
+
+const iconPaths = {
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.9-3.9" /></>,
+  heart: <path d="M12 20s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.200-8 11-8 11Z" />,
+  cart: <><path d="M3 4h2.5l2.2 11h10.6l2.2-8H6.2" /><circle cx="9.5" cy="19.5" r="1.5" /><circle cx="16.500" cy="19.5" r="1.5" /></>,
+  phone: <path d="M6.600 3H4.500A1.500 1.500 0 0 0 3 4.600 17 17 0 0 0 19.400 21a1.500 1.500 0 0 0 1.600-1.500v-2.100a1.500 1.500 0 0 0-1.200-1.500l-2.900-.6a1.500 1.500 0 0 0-1.500.6l-.9 1.200a13 13 0 0 1-6.100-6.100l1.200-.9a1.500 1.500 0 0 0 .6-1.500l-.6-2.900A1.500 1.500 0 0 0 8.100 3Z" />,
+};
+
+function Icon({ name, className = "size-6" }: { name: keyof typeof iconPaths; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      {iconPaths[name]}
+    </svg>
+  );
+}
+
+function Logo() {
+  return (
+    <span className="flex items-center gap-2.5 xl:gap-4">
+      <svg viewBox="0 0 48 48" aria-hidden="true" className="size-9 xl:size-14">
+        <path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="var(--accent)" strokeWidth="2.5" />
+        <path d="M24 10 38 24 24 38 10 24Z" fill="var(--accent)" />
+        <text x="24" y="28.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">KC</text>
+      </svg>
+      <span className="text-center leading-none text-foreground">
+        <span className="block text-base font-semibold tracking-[0.35em] xl:text-[26px]">KENCRAFT</span>
+        <span className="serif-italic mt-1 block text-[13px] xl:mt-2 xl:text-xl">
+          New York<span className="hidden xl:inline"> · Since {company.since}</span>
+        </span>
+      </span>
+    </span>
+  );
+}
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -124,38 +163,46 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
     const base = item.href.split("?")[0];
     return pathname === base || pathname.startsWith(`${base}/`);
   };
-  const inDepartments = pathname.startsWith("/departments");
   const inCollections = pathname.startsWith("/collections");
   // Signed in keeps everything a visitor sees, with the priced catalog in front.
-  const links = buyer ? [{ label: "Catalog", href: "/catalog" }, ...publicLinks] : publicLinks;
+  const links: NavItem[] = [{ label: "New arrivals", href: "/new-arrivals" }, ...(buyer ? [{ label: "Catalog", href: "/catalog" }] : [])];
+  // A signed-in customer goes straight to the priced catalog for that category.
+  const shopHref = (slug: string) => (buyer ? `/catalog?dept=${slug}` : `/departments/${slug}`);
+  const inShop = (slug: string) => pathname === `/departments/${slug}` || pathname.startsWith(`/departments/${slug}-`);
 
-  const linkCls = (active: boolean) =>
-    `relative py-1 transition hover:text-white ${active ? "text-white" : "text-white/75"}`;
-  const dot = (active: boolean) =>
-    active ? <span aria-hidden="true" className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent" /> : null;
+  const barCls = (active: boolean) =>
+    `flex h-full items-center gap-1.5 border-b-2 uppercase tracking-wide transition-colors hover:text-white ${active ? "border-accent text-white" : "border-transparent text-white/80 hover:border-white/40"}`;
 
-  const trigger = (id: "silver" | "departments" | "collections", label: string, active: boolean) => (
-    <li>
+  const trigger = (id: "silver" | "collections", label: string, active: boolean) => (
+    <li className="hidden xl:flex">
       <button
         type="button"
         aria-expanded={panel === id}
         aria-controls={`menu-${id}`}
         onMouseEnter={() => show(id)}
         onClick={() => show(panel === id ? null : id)}
-        className={`${linkCls(active || panel === id)} flex items-center gap-1.5`}
+        className={barCls(active || panel === id)}
       >
         {label}
         <Chevron open={panel === id} />
-        {dot(active)}
       </button>
     </li>
   );
+  const barLink = (l: NavItem) => (
+    <li key={l.href} className="hidden xl:flex">
+      <Link href={l.href} aria-current={isActive(l) ? "page" : undefined} onMouseEnter={() => show(null)} className={barCls(isActive(l))}>
+        {l.label}
+      </Link>
+    </li>
+  );
+  const stripCls = "hover:underline underline-offset-4";
+  const iconCls = "relative text-foreground transition hover:text-accent";
 
   return (
     <header
       ref={headerRef}
       className="sticky top-0 z-40 print:hidden"
-      onMouseLeave={() => (panel === "silver" || panel === "departments" || panel === "collections") && show(null)}
+      onMouseLeave={() => (isShop(panel) || panel === "silver" || panel === "collections") && show(null)}
     >
       <a
         href="#main"
@@ -163,88 +210,29 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
       >
         Skip to content
       </a>
-      <div className="flex items-center justify-center gap-6 bg-black px-4 py-1.5 text-center text-[11px] text-white/80">
-        <p className={buyer ? "xl:mr-auto xl:pl-2" : ""}>
-          Wholesale only. Sterling silver jewelry since {company.since}. Toll free{" "}
-          <a href={`tel:${company.tollFree.replace(/\D/g, "")}`} className="text-white">
-            {company.tollFree}
-          </a>
-        </p>
-        {buyer && (
-          <nav aria-label="Your account" className="hidden items-center gap-5 pr-2 xl:flex">
-            {accountLinks.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={pathname === l.href ? "page" : undefined}
-                className={`hover:text-white ${pathname === l.href ? "text-white underline underline-offset-4" : ""}`}
-              >
-                {l.label}
-              </Link>
-            ))}
-            <form action={buyerSignOutAction}>
-              <button className="hover:text-white">Sign out</button>
-            </form>
-          </nav>
-        )}
-      </div>
-
-      <nav aria-label="Main" className="relative flex h-12 items-center justify-between bg-black/90 px-6 text-xs text-white backdrop-blur">
-        <Link href="/" className="text-sm font-bold tracking-[0.25em]" onClick={() => show(null)}>
-          KENCRAFT <span className="text-[9px] font-normal tracking-normal text-white/50">inc.</span>
-        </Link>
-
-        <ul className={`hidden items-center xl:flex ${buyer ? "gap-5 2xl:gap-7" : "gap-7"}`}>
-          {trigger("silver", "Silver jewelry", pathname.startsWith("/silver"))}
-          {trigger("departments", "Departments", inDepartments)}
-          {trigger("collections", "Collections", inCollections)}
-          {links.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} aria-current={isActive(l) ? "page" : undefined} className={linkCls(isActive(l))}>
-                {l.label}
-                {dot(isActive(l))}
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            aria-label="Search"
-            aria-expanded={panel === "search"}
-            aria-controls="site-search"
-            onClick={() => show(panel === "search" ? null : "search")}
-            className="text-white/80 hover:text-white"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-          </button>
-
+      <div className="relative flex min-h-8 items-center justify-center bg-black px-4 py-1.5 text-center text-xs text-white/85">
+        <p>Wholesale B2B only. An approved business account is required to purchase.</p>
+        <nav aria-label="Help and account" className="absolute right-6 hidden items-center gap-5 xl:flex">
           {buyer ? (
             <>
-              <Link href="/cart" className="flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 font-medium">
-                Cart
-                {cartCount > 0 && (
-                  <span className="grid min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-bold leading-4 text-black">
-                    {cartCount}
-                  </span>
-                )}
-              </Link>
+              {accountLinks.map((l) => (
+                <Link key={l.href} href={l.href} className={stripCls}>{l.label}</Link>
+              ))}
+              <form action={buyerSignOutAction}>
+                <button className={stripCls}>Sign out</button>
+              </form>
             </>
           ) : (
-            <div className="hidden items-center gap-4 xl:flex">
-              <Link href="/sign-in" className={linkCls(pathname === "/sign-in")}>
-                Sign in
-              </Link>
-              <Link href="/sign-up" className="rounded-full bg-accent px-3.5 py-1.5 font-medium">
-                Create account
-              </Link>
-            </div>
+            <>
+              <Link href="/sign-in" className={stripCls}>Sign in</Link>
+              <Link href="/sign-up" className={stripCls}>Create account</Link>
+            </>
           )}
+        </nav>
+      </div>
 
+      <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 bg-white px-4 text-foreground xl:h-24 xl:px-10">
+        <div>
           <button
             type="button"
             aria-label={panel === "mobile" ? "Close menu" : "Open menu"}
@@ -253,26 +241,104 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
             onClick={() => show(panel === "mobile" ? null : "mobile")}
             className="grid size-8 place-items-center xl:hidden"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              {panel === "mobile" ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 8h16M4 16h16" />}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+              {panel === "mobile" ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
+          <ul className="hidden gap-8 xl:flex">
+            {[
+              { label: "Toll free", number: company.tollFree },
+              { label: "New York", number: company.phone },
+            ].map((p) => (
+              <li key={p.label}>
+                <a href={tel(p.number)} className="flex items-center gap-2.5 hover:text-accent">
+                  <Icon name="phone" className="size-7" />
+                  <span className="text-[13px] leading-5">
+                    <span className="block uppercase">{p.label}</span>
+                    <span className="block whitespace-nowrap text-sm">{p.number}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
+
+        <Link href="/" aria-label="KenCraft home" onClick={() => show(null)}>
+          <Logo />
+        </Link>
+
+        <div className="justify-self-end text-right">
+          <p className="hidden text-xs uppercase xl:block">Wholesale to businesses only</p>
+          <p className="hidden text-[13px] uppercase xl:block">${ORDER_MINIMUM} minimum order</p>
+          <div className="flex items-center justify-end gap-4 xl:mt-2 xl:gap-6">
+            <Link href={buyer ? "/account" : "/sign-in"} aria-label={buyer ? "My account" : "Sign in"} className={`${iconCls} hidden sm:block`}>
+              <Icon name="user" />
+            </Link>
+            <button
+              type="button"
+              aria-label="Search"
+              aria-expanded={panel === "search"}
+              aria-controls="site-search"
+              onClick={() => show(panel === "search" ? null : "search")}
+              className={iconCls}
+            >
+              <Icon name="search" />
+            </button>
+            <Link href={buyer ? "/account/saved" : "/sign-in"} aria-label="Saved items" className={`${iconCls} hidden sm:block`}>
+              <Icon name="heart" />
+            </Link>
+            <Link href={buyer ? "/cart" : "/sign-in"} aria-label={`Cart, ${cartCount} items`} className={iconCls}>
+              <Icon name="cart" />
+              <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">
+                {cartCount}
+              </span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <nav aria-label="Main" className="bg-[#1d1d1f] text-[13px] text-white">
+        <ul className="flex h-11 items-stretch justify-center gap-5 sm:gap-9 xl:h-12 xl:gap-6 2xl:gap-10">
+          <li className="flex items-center">
+            <Link href="/new-arrivals" onMouseEnter={() => show(null)} className="rounded-full bg-accent px-3.5 py-1.5 uppercase tracking-wide text-white hover:brightness-110">
+              New
+            </Link>
+          </li>
+          {topDepartments.map((d) => (
+            <li key={d.slug} className="flex">
+              {/* Click goes to the category; pointing or tabbing to it opens its menu. */}
+              <Link
+                href={shopHref(d.slug)}
+                aria-current={inShop(d.slug) ? "page" : undefined}
+                onMouseEnter={() => show(d.slug)}
+                onFocus={() => show(d.slug)}
+                onClick={() => show(null)}
+                className={barCls(inShop(d.slug) || panel === d.slug)}
+              >
+                {d.name}
+              </Link>
+            </li>
+          ))}
+          {trigger("silver", "Silver jewelry", pathname.startsWith("/silver"))}
+          {trigger("collections", "Collections", inCollections)}
+          {buyer && barLink({ label: "Catalog", href: "/catalog" })}
+          {infoLinks.map(barLink)}
+        </ul>
       </nav>
 
       {/* Desktop mega menus */}
       {panel === "silver" && (
-        <div id="menu-silver" className="absolute inset-x-0 top-full hidden max-h-[calc(100svh-4.75rem)] overflow-y-auto border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
+        <div id="menu-silver" className="absolute inset-x-0 top-full hidden max-h-[calc(100svh-11rem)] overflow-y-auto menu-in bg-white text-foreground shadow-2xl xl:block">
           <div className="mx-auto grid max-w-7xl grid-cols-6 gap-6 px-6 py-8">
             {silverGroups.map((g) => (
               <div key={g.slug}>
                 <Link href={`/silver/${g.slug}`} onClick={() => show(null)} className="text-sm font-semibold hover:text-accent">
                   {g.name}
                 </Link>
-                <ul className="mt-3 space-y-2 text-xs text-white/65">
+                <ul className="mt-3 space-y-2 text-xs text-black/60">
                   {g.items.map((i) => (
                     <li key={i.slug}>
-                      <Link href={`/silver/${i.slug}`} onClick={() => show(null)} className="hover:text-white">
+                      <Link href={`/silver/${i.slug}`} onClick={() => show(null)} className="hover:text-black">
                         {i.name}
                       </Link>
                     </li>
@@ -284,50 +350,64 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
         </div>
       )}
 
-      {panel === "departments" && (
-        <div id="menu-departments" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
-          <div className="mx-auto grid max-w-6xl grid-cols-4 gap-8 px-6 py-8">
-            {topDepartments.map((d) => (
-              <div key={d.slug}>
-                <Link href={`/departments/${d.slug}`} className="text-sm font-semibold hover:text-accent">
-                  {d.name}
-                </Link>
-                <ul className="mt-3 space-y-2 text-xs text-white/65">
-                  {childDepartments(d.slug).map((c) => (
-                    <li key={c.slug}>
-                      <Link href={`/departments/${c.slug}`} className="hover:text-white">
-                        {c.name}
-                      </Link>
-                    </li>
-                  ))}
-                  {childDepartments(d.slug).length === 0 && (
-                    <li>
-                      <Link href={`/departments/${d.slug}`} className="hover:text-white">
-                        Shop {d.name.toLowerCase()}
-                      </Link>
-                    </li>
-                  )}
-                </ul>
+      {topDepartments.map((d) => {
+        if (panel !== d.slug) return null;
+        const subs = childDepartments(d.slug);
+        const cards = [
+          { title: `All ${d.name.toLowerCase()}`, href: shopHref(d.slug), photo: quickCategories.find((c) => c.href === `/departments/${d.slug}`)?.photo },
+          { title: "New arrivals", href: "/new-arrivals", photo: quickCategories.find((c) => c.href === "/new-arrivals")?.photo },
+        ];
+        const heading = "text-[11px] font-semibold uppercase tracking-[0.18em] text-black/40";
+        const item = "inline-block text-[15px] text-black/75 transition hover:translate-x-1 hover:text-black";
+        return (
+          <div key={d.slug} className="menu-in absolute inset-x-0 top-full hidden bg-white text-foreground shadow-2xl xl:block">
+            <div className="mx-auto flex max-w-6xl justify-between gap-10 px-6 py-10">
+              <div className="flex gap-20">
+                {subs.length > 0 && (
+                  <div className="min-w-32">
+                    <p className={heading}>Shop by type</p>
+                    <ul className="mt-4 space-y-3">
+                      {subs.map((c) => (
+                        <li key={c.slug}><Link href={shopHref(c.slug)} onClick={() => show(null)} className={item}>{c.name}</Link></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div className="min-w-32">
+                  <p className={heading}>Collections</p>
+                  <ul className="mt-4 space-y-3">
+                    {collections.map((c) => (
+                      <li key={c.slug}><Link href={`/collections/${c.slug}`} onClick={() => show(null)} className={item}>{c.name}</Link></li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="border-t border-white/10">
-            <div className="mx-auto flex max-w-6xl gap-6 px-6 py-3 text-xs">
-              <Link href="/departments" className="text-[#2997ff]">All departments ›</Link>
-              <Link href="/new-arrivals" className="text-white/65 hover:text-white">New arrivals</Link>
+              <div className="flex gap-5">
+                {cards.map(({ title, href, photo }) => (
+                  <Link key={title} href={href} onClick={() => show(null)} className="group block w-60">
+                    <span className="relative block h-64 overflow-hidden rounded-2xl bg-surface">
+                      {photo && (
+                        <Image src={photo.src} alt="" fill sizes="240px" style={{ objectPosition: photo.position }} className="object-cover transition duration-700 group-hover:scale-105" />
+                      )}
+                    </span>
+                    <span className="mt-3 block text-sm font-semibold">{title}</span>
+                    <span className="block text-xs text-black/50 group-hover:text-black">Shop now ›</span>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })}
 
       {panel === "collections" && (
-        <div id="menu-collections" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
+        <div id="menu-collections" className="absolute inset-x-0 top-full hidden menu-in bg-white text-foreground shadow-2xl xl:block">
           <div className="mx-auto grid max-w-6xl grid-cols-3 gap-4 px-6 py-8">
             {collections.map((c) => {
               const photo = collectionPhoto(c.name);
               return (
-                <Link key={c.slug} href={`/collections/${c.slug}`} className="group flex items-center gap-4 rounded-2xl p-2 hover:bg-white/10">
-                  <span className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-white/10">
+                <Link key={c.slug} href={`/collections/${c.slug}`} className="group flex items-center gap-4 rounded-2xl p-2 hover:bg-black/5">
+                  <span className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface">
                     {photo && (
                       <Image
                         src={photo.src}
@@ -341,15 +421,15 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
                   </span>
                   <span>
                     <span className="block text-sm font-semibold">{c.name}</span>
-                    <span className="mt-1 block text-xs text-white/60">{c.blurb}</span>
+                    <span className="mt-1 block text-xs text-black/55">{c.blurb}</span>
                   </span>
                 </Link>
               );
             })}
           </div>
-          <div className="border-t border-white/10">
+          <div className="border-t border-black/10">
             <div className="mx-auto max-w-6xl px-6 py-3 text-xs">
-              <Link href="/collections" className="text-[#2997ff]">All collections ›</Link>
+              <Link href="/collections" className="text-accent">All collections ›</Link>
             </div>
           </div>
         </div>
@@ -357,8 +437,8 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
 
       {/* Search */}
       {panel === "search" && (
-        <div id="site-search" className="absolute inset-x-0 top-full border-t border-white/10 bg-black/95 px-6 py-4 backdrop-blur">
-          <form action="/search" role="search" className="mx-auto flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2">
+        <div id="site-search" className="absolute inset-x-0 top-full bg-white px-6 py-4 shadow-2xl">
+          <form action="/search" role="search" className="mx-auto flex max-w-xl items-center gap-2 rounded-2xl border border-black/10 bg-white p-2">
             <label htmlFor="header-q" className="sr-only">
               Search by style name or SKU
             </label>
@@ -377,8 +457,8 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
 
       {/* Mobile menu */}
       {panel === "mobile" && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100svh-4.75rem)] overflow-y-auto bg-black px-6 pb-12 pt-4 text-white xl:hidden">
-          <form action="/search" role="search" className="flex items-center gap-2 rounded-2xl bg-white/10 p-1.5">
+        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100svh-8.75rem)] overflow-y-auto bg-white px-6 pb-12 pt-4 text-foreground xl:hidden">
+          <form action="/search" role="search" className="flex items-center gap-2 rounded-2xl bg-surface p-1.5">
             <label htmlFor="mobile-q" className="sr-only">
               Search by style name or SKU
             </label>
@@ -387,23 +467,43 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
               name="q"
               type="search"
               placeholder="Search by name or SKU"
-              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-white/50"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-black outline-none placeholder:text-black/40"
             />
-            <button className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black">Search</button>
+            <button className="rounded-xl bg-black px-4 py-2 text-sm font-medium text-white">Search</button>
           </form>
 
-          <ul className="mt-4 divide-y divide-white/10 text-lg font-medium">
+          <ul className="mt-4 divide-y divide-black/10 text-lg font-medium">
+            {topDepartments.map((d) => (
+              <li key={d.slug}>
+                {childDepartments(d.slug).length === 0 ? (
+                  <Link href={shopHref(d.slug)} onClick={() => show(null)} className="block py-4">{d.name}</Link>
+                ) : (
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between py-4">
+                      {d.name}
+                      <span aria-hidden="true" className="text-black/45 transition group-open:rotate-45">+</span>
+                    </summary>
+                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-black/65">
+                      <li><Link href={shopHref(d.slug)} onClick={() => show(null)}>View all</Link></li>
+                      {childDepartments(d.slug).map((c) => (
+                        <li key={c.slug}><Link href={shopHref(c.slug)} onClick={() => show(null)}>{c.name}</Link></li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </li>
+            ))}
             <>
                 <li>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between py-4">
                       Silver jewelry
-                      <span aria-hidden="true" className="text-white/50 transition group-open:rotate-45">+</span>
+                      <span aria-hidden="true" className="text-black/45 transition group-open:rotate-45">+</span>
                     </summary>
-                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-white/75">
+                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-black/65">
                       {silverGroups.map((g) => (
                         <li key={g.slug}>
-                          <Link href={`/silver/${g.slug}`} className="text-white">{g.name}</Link>
+                          <Link href={`/silver/${g.slug}`} className="text-black">{g.name}</Link>
                           <ul className="mt-2 space-y-2 pl-4 text-sm">
                             {g.items.map((i) => (
                               <li key={i.slug}><Link href={`/silver/${i.slug}`}>{i.name}</Link></li>
@@ -417,38 +517,18 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
                 <li>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between py-4">
-                      Departments
-                      <span aria-hidden="true" className="text-white/50 transition group-open:rotate-45">+</span>
-                    </summary>
-                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-white/75">
-                      {topDepartments.map((d) => (
-                        <li key={d.slug}>
-                          <Link href={`/departments/${d.slug}`} className="text-white">{d.name}</Link>
-                          <ul className="mt-2 space-y-2 pl-4 text-sm">
-                            {childDepartments(d.slug).map((c) => (
-                              <li key={c.slug}><Link href={`/departments/${c.slug}`}>{c.name}</Link></li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                </li>
-                <li>
-                  <details className="group">
-                    <summary className="flex cursor-pointer list-none items-center justify-between py-4">
                       Collections
-                      <span aria-hidden="true" className="text-white/50 transition group-open:rotate-45">+</span>
+                      <span aria-hidden="true" className="text-black/45 transition group-open:rotate-45">+</span>
                     </summary>
-                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-white/75">
+                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-black/65">
                       {collections.map((c) => (
-                        <li key={c.slug}><Link href={`/collections/${c.slug}`} className="text-white">{c.name}</Link></li>
+                        <li key={c.slug}><Link href={`/collections/${c.slug}`} className="text-black">{c.name}</Link></li>
                       ))}
                     </ul>
                   </details>
                 </li>
             </>
-            {links.map((l) => (
+            {[...links, ...infoLinks].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={isActive(l) ? "page" : undefined} className={`block py-4 ${isActive(l) ? "text-accent" : ""}`}>
                   {l.label}
@@ -465,7 +545,7 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
               <li>
                 <Link href="/cart" className="flex items-center justify-between py-4">
                   Cart
-                  {cartCount > 0 && <span className="rounded-full bg-accent px-2 text-sm">{cartCount}</span>}
+                  {cartCount > 0 && <span className="rounded-full bg-black px-2 text-sm text-white">{cartCount}</span>}
                 </Link>
               </li>
             )}
@@ -474,19 +554,19 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
           <div className="mt-8 flex flex-wrap gap-3">
             {buyer ? (
               <form action={buyerSignOutAction}>
-                <button className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</button>
+                <button className="rounded-full border border-black/20 px-5 py-2.5 text-sm">Sign out</button>
               </form>
             ) : (
               <>
-                <Link href="/sign-up" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">Create account</Link>
-                <Link href="/sign-in" className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign in</Link>
+                <Link href="/sign-up" className="rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white">Create account</Link>
+                <Link href="/sign-in" className="rounded-full border border-black/20 px-5 py-2.5 text-sm">Sign in</Link>
               </>
             )}
           </div>
-          <p className="mt-8 text-xs text-white/50">
+          <p className="mt-8 text-xs text-black/45">
             {company.hours}
             <br />
-            <a href={`tel:${company.tollFree.replace(/\D/g, "")}`} className="text-white/80">{company.tollFree}</a>
+            <a href={`tel:${company.tollFree.replace(/\D/g, "")}`} className="text-black/75">{company.tollFree}</a>
           </p>
         </div>
       )}

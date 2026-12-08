@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 export default function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <Suspense fallback={<div className="h-[4.75rem] bg-black" />}>
+      <Suspense fallback={<div className="h-[8.75rem] bg-white xl:h-44" />}>
         <SiteHeader buyer />
       </Suspense>
       <div className="bg-[#fff4d6] px-4 py-1.5 text-center text-[11px] text-[#7a5a00] print:hidden">

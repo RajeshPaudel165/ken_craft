@@ -16,10 +16,12 @@ export function SearchResults({
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const onlyNew = params.get("new") === "1";
+  const dept = params.get("dept") ?? "";
   // key resets the browser's local state when the URL query changes
   return (
     <CatalogBrowser
-      key={`${q}|${onlyNew}`}
+      key={`${q}|${onlyNew}|${dept}`}
+      initialDept={dept}
       products={products}
       basePath={basePath}
       initialQuery={q}

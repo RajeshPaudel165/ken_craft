@@ -39,7 +39,7 @@ export const importColumns = ["style_number", "name", "description", "department
 
 // Accepts the department's code ("ladies-rings") or its names ("Ladies Rings").
 function departmentSlug(value: string) {
-  const v = value.trim().toLowerCase().replace(/[\s_>/-]+/g, "-");
+  const v = value.trim().toLowerCase().replace(/[\s_>/-]+/g, "-").replace(/^women(?=-|$)/, "ladies");
   const found = departments.find((d) => d.slug === v || ("parent" in d ? `${d.parent}-${d.name.toLowerCase()}` : d.name.toLowerCase()) === v);
   return found?.slug ?? value.trim();
 }

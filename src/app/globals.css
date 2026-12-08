@@ -154,3 +154,11 @@ html[data-buyer] [data-guest] {
     filter: none !important;
   }
 }
+
+/* Header menus ease in */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-in { animation: menu-in 0.22s ease-out; }
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}

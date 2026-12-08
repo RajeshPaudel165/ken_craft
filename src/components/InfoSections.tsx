@@ -115,7 +115,7 @@ export function SiteFooter() {
             <li><Link href="/collections">Collections</Link></li>
             <li><Link href="/new-arrivals">New arrivals</Link></li>
             {pdfCatalogs.length > 0 && <li><Link href="/catalogs">PDF catalogs</Link></li>}
-            <li><Link href="/departments/ladies">Ladies</Link></li>
+            <li><Link href="/departments/ladies">Women</Link></li>
             <li><Link href="/departments/men">Men</Link></li>
             <li><Link href="/departments/kids">Kids</Link></li>
             <li><Link href="/departments/chain">Chains</Link></li>

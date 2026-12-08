@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
 import { saveProductAction, type ProductState } from "@/app/admin/(panel)/catalog/actions";
 import type { Product } from "@/lib/mock";
-import { collections, departments } from "@/lib/taxonomy";
+import { collections, departments, findDepartment } from "@/lib/taxonomy";
 import { btnGhost, btnPrimary, Field, inputCls } from "./ui";
 
 export function ProductForm({ product }: { product?: Product }) {
@@ -53,7 +53,7 @@ export function ProductForm({ product }: { product?: Product }) {
           <select name="department" required defaultValue={product?.department ?? ""} className={inputCls}>
             <option value="" disabled>Select…</option>
             {departments.map((d) => (
-              <option key={d.slug} value={d.slug}>{"parent" in d ? `${d.name} (${d.parent})` : d.name}</option>
+              <option key={d.slug} value={d.slug}>{"parent" in d ? `${findDepartment(d.parent)?.name}: ${d.name}` : d.name}</option>
             ))}
           </select>
         </Field>

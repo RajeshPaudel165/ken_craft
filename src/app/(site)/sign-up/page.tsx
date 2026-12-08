@@ -9,7 +9,7 @@ export default function SignUpPage() {
   return <div className="mx-auto max-w-6xl px-6 pb-24 pt-10">
     <Breadcrumbs crumbs={[{ label: "Home", href: "/" }, { label: "Customer registration" }]} />
     <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
-      <aside className="lg:sticky lg:top-28">
+      <aside className="lg:sticky lg:top-40 xl:top-48">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">Become a wholesale partner</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Good business.<br /><span className="serif-italic font-normal">Beautiful beginnings.</span></h1>
         <p className="mt-5 text-sm leading-7 text-muted">Create your KenCraft account and introduce us to your business. Please enter your details for future updates on our product range.</p>
