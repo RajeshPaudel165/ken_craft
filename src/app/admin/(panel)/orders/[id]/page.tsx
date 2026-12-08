@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cancelOrderAction, markShippedAction } from "@/app/admin/(panel)/orders/actions";
+import { cancelOrderAction, changeOrderAction, markShippedAction, staffNoteAction } from "@/app/admin/(panel)/orders/actions";
+import { ActionForm } from "@/components/ActionForm";
 import { PrintButton } from "@/components/PrintButton";
-import { btnDark, inputCls, money, StatusBadge } from "@/components/ui";
+import { btnDark, btnGhost, inputCls, money, StatusBadge } from "@/components/ui";
 import { requireSection } from "@/lib/auth/guard";
 import { findOrder } from "@/lib/orders";
 
@@ -18,7 +19,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     <div className="max-w-3xl print:max-w-none">
       <div className="flex items-center justify-between print:hidden">
         <Link href="/admin/orders" className="text-xs text-accent">‹ All orders</Link>
-        <PrintButton number={o.number} />
+        <div className="flex flex-wrap items-center gap-4">
+          {o.status !== "Cancelled" && (
+            <>
+              <Link href={`/admin/orders/${o.number}/invoice`} className="text-xs text-accent">Invoice</Link>
+              <Link href={`/admin/orders/${o.number}/packing-slip`} className="text-xs text-accent">Packing slip</Link>
+            </>
+          )}
+          <PrintButton number={o.number} />
+        </div>
       </div>
 
       <article className="mt-4 rounded-3xl bg-white p-10 print:mt-0 print:rounded-none print:p-0">
@@ -66,6 +75,32 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         {o.notes && <p className="mt-6 text-sm">Notes: {o.notes}</p>}
       </article>
 
+      <section className="mt-4 rounded-3xl bg-white p-7 text-sm print:hidden">
+        <h2 className="font-semibold">Message to the customer</h2>
+        <p className="mt-1 text-xs text-muted">Shown on their order page. Use it for delays, substitutions or why it was cancelled.</p>
+        <ActionForm key={o.staffNote} action={staffNoteAction} submit="Save message" keep className="mt-3 space-y-3" buttonClass={btnGhost}>
+          <input type="hidden" name="number" value={o.number} />
+          <textarea name="staffNote" rows={3} maxLength={500} defaultValue={o.staffNote ?? ""} aria-label="Message to the customer" className={inputCls} />
+        </ActionForm>
+      </section>
+
+      {o.status !== "Cancelled" && !o.shippedOn && (
+        <details className="mt-4 rounded-3xl bg-white p-7 text-sm print:hidden">
+          <summary className="cursor-pointer font-semibold">Change quantities</summary>
+          <p className="mt-2 text-xs text-muted">Enter 0 to remove an item. Prices stay as ordered.</p>
+          <ActionForm action={changeOrderAction} submit="Update order" keep className="mt-3 space-y-3" buttonClass={btnDark}>
+            <input type="hidden" name="number" value={o.number} />
+            {o.lines.map((l) => (
+              <label key={l.id} className="flex items-center justify-between gap-4">
+                <span>{l.sku} <span className="text-muted">{l.name}</span></span>
+                <input key={l.qty} type="number" name={`qty:${l.id}`} min={0} max={10000} required defaultValue={l.qty} aria-label={`Quantity of ${l.sku}`} className={`${inputCls} !w-24`} />
+              </label>
+            ))}
+            <textarea name="why" required minLength={3} maxLength={500} rows={2} aria-label="Reason for the change" placeholder="Reason, e.g. size 7 is sold out. The customer sees this." className={inputCls} />
+          </ActionForm>
+        </details>
+      )}
+
       {o.status === "Cancelled" ? (
         <p className="mt-4 rounded-3xl bg-[#fde4e1] p-7 text-sm text-[#9b2c1f] print:hidden">This order is cancelled.</p>
       ) : (
@@ -92,6 +127,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 <label className="flex items-center gap-2 text-xs">
                   <input type="checkbox" name="sure" required className="size-4" /> Yes, cancel order #{o.number}. This cannot be undone.
                 </label>
+                <input name="reason" maxLength={500} aria-label="Reason for cancelling" placeholder="Reason (the customer sees this)" className={`${inputCls} !w-72`} />
                 <button className="rounded-full bg-[#9b2c1f] px-5 py-2 text-xs font-medium text-white">Cancel order</button>
               </form>
             </details>

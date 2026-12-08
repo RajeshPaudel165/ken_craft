@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ORDER_MINIMUM, tradeShows } from "@/lib/mock";
-import { company, reasons, steps } from "@/lib/site";
+import { company, pdfCatalogs, reasons, steps } from "@/lib/site";
 
 export function QualityBlock() {
   return (
@@ -34,7 +34,7 @@ export function WhyKencraft() {
         <h2 data-reveal className="text-4xl font-bold tracking-tight">
           Why retailers buy <span className="serif-italic font-normal">from Kencraft.</span>
         </h2>
-        <ul data-stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {reasons.map((r) => (
             <li key={r.title} data-tilt className="rounded-3xl bg-white p-6">
               <span aria-hidden="true" className="block size-5 rounded bg-accent/15" />
@@ -114,7 +114,7 @@ export function SiteFooter() {
             <li><Link href="/departments">Departments</Link></li>
             <li><Link href="/collections">Collections</Link></li>
             <li><Link href="/new-arrivals">New arrivals</Link></li>
-            <li><Link href="/catalogs">PDF catalogs</Link></li>
+            {pdfCatalogs.length > 0 && <li><Link href="/catalogs">PDF catalogs</Link></li>}
             <li><Link href="/departments/ladies">Ladies</Link></li>
             <li><Link href="/departments/men">Men</Link></li>
             <li><Link href="/departments/kids">Kids</Link></li>

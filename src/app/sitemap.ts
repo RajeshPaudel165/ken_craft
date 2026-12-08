@@ -1,3 +1,4 @@
+import { pdfCatalogs } from "@/lib/site";
 import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/catalog";
 import { silverGroups } from "@/lib/silver";
@@ -9,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!base) return [];
   const paths = [
     "/",
-    ...["departments", "collections", "new-arrivals", "catalogs", "trade-shows", "faq", "contact", "sign-up"].map((p) => `/${p}`),
+    ...["departments", "collections", "new-arrivals", ...(pdfCatalogs.length ? ["catalogs"] : []), "trade-shows", "faq", "contact", "sign-up"].map((p) => `/${p}`),
     ...departments.map((d) => `/departments/${d.slug}`),
     ...collections.map((c) => `/collections/${c.slug}`),
     ...silverGroups.flatMap((g) => [g, ...g.items]).map((i) => `/silver/${i.slug}`),

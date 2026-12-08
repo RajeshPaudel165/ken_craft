@@ -9,7 +9,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { buyerSignOutAction } from "@/app/(site)/sign-in/actions";
 import { readCartCount, subscribeCart } from "@/lib/cart-events";
 import { silverGroups } from "@/lib/silver";
-import { collectionTiles, company } from "@/lib/site";
+import { collectionTiles, company, pdfCatalogs } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -19,7 +19,7 @@ type NavItem = { label: string; href: string; noActive?: boolean };
 
 const publicLinks: NavItem[] = [
   { label: "New arrivals", href: "/new-arrivals" },
-  { label: "Catalogs", href: "/catalogs" },
+  ...(pdfCatalogs.length ? [{ label: "Catalogs", href: "/catalogs" }] : []),
   { label: "Trade shows", href: "/trade-shows" },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },

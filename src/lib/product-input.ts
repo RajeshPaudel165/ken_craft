@@ -16,7 +16,11 @@ export const variantSchema = z.object({
   price: z.string().trim().regex(/^\$?\d{1,6}(\.\d{1,2})?$/, "Price must be a number such as 12.50.")
     .transform((s) => Number(s.replace("$", "")))
     .refine((n) => n > 0, "Price must be more than zero."),
+  // Left out (a sheet without the column) means: keep what is saved.
+  stock: z.enum(["in", "made", "out"], "Stock must be in stock, made to order or out of stock.").optional(),
 });
+
+const stockWords: Record<string, string> = { "in": "in", "in stock": "in", "made": "made", "made to order": "made", "out": "out", "out of stock": "out" };
 
 export const productSchema = z.object({
   style: code("Style number"),
@@ -31,7 +35,7 @@ export const productSchema = z.object({
 
 export type ProductInput = z.infer<typeof productSchema>;
 
-export const importColumns = ["style_number", "name", "description", "department", "collections", "new_arrival", "sku", "size", "stone", "finish", "wholesale_price"] as const;
+export const importColumns = ["style_number", "name", "description", "department", "collections", "new_arrival", "sku", "size", "stone", "finish", "wholesale_price", "stock"] as const;
 
 // Accepts the department's code ("ladies-rings") or its names ("Ladies Rings").
 function departmentSlug(value: string) {
@@ -63,7 +67,7 @@ export function parseImport(rows: string[][]): { products: ProductInput[]; error
         variants: [],
       },
     };
-    entry.raw.variants.push({ sku: get("sku"), size: get("size"), stone: get("stone"), finish: get("finish"), price: get("wholesale_price") });
+    entry.raw.variants.push({ sku: get("sku"), size: get("size"), stone: get("stone"), finish: get("finish"), price: get("wholesale_price"), stock: get("stock") ? (stockWords[get("stock").toLowerCase()] ?? get("stock")) : undefined });
     styles.set(key, entry);
   });
 

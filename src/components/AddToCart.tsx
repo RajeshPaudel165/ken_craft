@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { addToCartAction } from "@/app/(shop)/actions";
 import { cartChanged } from "@/lib/cart-events";
+import { stockLabel } from "@/lib/customer";
 import type { Variant } from "@/lib/mock";
 import { btnPrimary, inputCls, money } from "./ui";
 
@@ -41,12 +42,18 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
           <tbody>
             {variants.map((v) => (
               <tr key={v.sku} className="border-t border-hairline">
-                <td className="p-3 font-medium">{v.sku}</td>
+                <td className="p-3 font-medium">
+                  {v.sku}
+                  {v.stock === "made" && <span className="block text-[10px] font-normal text-muted">{stockLabel.made}</span>}
+                </td>
                 <td className="p-3">{v.size ?? "-"}</td>
                 <td className="p-3">{v.stone ?? "-"}</td>
                 <td className="p-3">{v.finish ?? "-"}</td>
                 <td className="p-3 text-right font-medium">{money(v.price)}</td>
                 <td className="p-2">
+                  {v.stock === "out" ? (
+                    <span className="text-[11px] text-[#9b2c1f]">{stockLabel.out}</span>
+                  ) : (
                   <input
                     aria-label={`Quantity for ${v.sku}`}
                     type="number"
@@ -62,6 +69,7 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
                     }}
                     className={`${inputCls} !px-2 !py-2`}
                   />
+                  )}
                 </td>
               </tr>
             ))}

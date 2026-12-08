@@ -41,7 +41,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
         <ReorderButton number={order.number} />
         <PrintCopyButton />
+        {order.status !== "Cancelled" && <Link href={`/account/orders/${order.number}/invoice`} className="text-xs text-accent">Invoice</Link>}
       </div>
+
+      {order.staffNote && (
+        <section className="mt-6 rounded-3xl bg-[#fff4d6] p-7 text-sm text-[#7a5a00]">
+          <h3 className="font-semibold">Message from KenCraft</h3>
+          <p className="mt-1 whitespace-pre-line">{order.staffNote}</p>
+        </section>
+      )}
 
       {order.status === "Cancelled" ? (
         <p className="mt-6 rounded-3xl bg-[#fde4e1] p-7 text-sm text-[#9b2c1f]">This order was cancelled. Contact us if that is a surprise.</p>

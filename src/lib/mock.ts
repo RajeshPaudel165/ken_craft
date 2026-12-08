@@ -2,7 +2,7 @@
 // Drizzle queries; page code should not need to change shape.
 import type { ArtKind } from "./site";
 
-export type Variant = { sku: string; size?: string; stone?: string; finish?: string; price: number };
+export type Variant = { sku: string; size?: string; stone?: string; finish?: string; price: number; stock?: "made" | "out" };
 export type Product = {
   style: string;
   name: string;
@@ -89,6 +89,7 @@ export type ProductView = {
   image?: string;
   from?: number;
   quickSku?: string; // set when there is only one SKU, so the card can add it directly
+  stock?: "made" | "out"; // when every SKU is the same; buyers only
 };
 
 export const toView = (p: Product, withPrice = false): ProductView => ({
@@ -102,7 +103,13 @@ export const toView = (p: Product, withPrice = false): ProductView => ({
   finishes: [...new Set(p.variants.flatMap((x) => (x.finish ? [x.finish] : [])))],
   skus: p.variants.map((x) => x.sku),
   image: p.images?.[0],
-  ...(withPrice ? { from: fromPrice(p), ...(p.variants.length === 1 ? { quickSku: p.variants[0].sku } : {}) } : {}),
+  ...(withPrice
+    ? {
+        from: fromPrice(p),
+        stock: p.variants.every((x) => x.stock === p.variants[0].stock) ? p.variants[0].stock : undefined,
+        ...(p.variants.length === 1 && p.variants[0].stock !== "out" ? { quickSku: p.variants[0].sku } : {}),
+      }
+    : {}),
 });
 
 // Look up the drawing for a SKU (cart lines, order lines, admin tables).

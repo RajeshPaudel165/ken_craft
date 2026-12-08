@@ -76,12 +76,17 @@ export function ProductForm({ product }: { product?: Product }) {
       <fieldset className="space-y-3 rounded-3xl bg-white p-7">
         <legend className="px-0 text-sm font-semibold">SKUs and wholesale prices</legend>
         {rows.map(({ id, v }) => (
-          <div key={id} className="grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]">
+          <div key={id} className="grid grid-cols-2 gap-3 sm:grid-cols-[1.3fr_0.8fr_0.9fr_0.9fr_0.8fr_1.2fr_auto]">
             {cell("sku", "SKU", v?.sku, true)}
             {cell("size", "Size", v?.size)}
             {cell("stone", "Stone", v?.stone)}
             {cell("finish", "Finish", v?.finish)}
             {cell("price", "Price", v?.price, true)}
+            <select name="stock" aria-label="Stock" defaultValue={v?.stock ?? "in"} className={`${inputCls} !px-2`}>
+              <option value="in">In stock</option>
+              <option value="made">Made to order</option>
+              <option value="out">Out of stock</option>
+            </select>
             <button type="button" disabled={rows.length === 1} onClick={() => setRows((r) => r.filter((x) => x.id !== id))} className="px-2 text-xs text-accent disabled:opacity-30">
               Remove
             </button>

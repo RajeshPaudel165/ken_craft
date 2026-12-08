@@ -46,7 +46,7 @@ export async function readProducts({ publishedOnly = false, style = "" } = {}): 
       images: photos.length ? photos : undefined,
       variants: variants
         .filter((v) => v.productId === r.id)
-        .map((v) => ({ sku: v.sku, size: v.size ?? undefined, stone: v.stone ?? undefined, finish: v.finish ?? undefined, price: Number(v.wholesalePrice) })),
+        .map((v) => ({ sku: v.sku, size: v.size ?? undefined, stone: v.stone ?? undefined, finish: v.finish ?? undefined, price: Number(v.wholesalePrice), stock: v.availability === "made" || v.availability === "out" ? v.availability : undefined })),
     };
   });
 }
@@ -80,7 +80,7 @@ export async function saveProduct(p: ProductInput, publish: boolean) {
         .innerJoin(product, eq(variant.productId, product.id))
         .where(and(eq(variant.sku, v.sku), ne(variant.productId, row.id), eq(product.source, "staff")));
       if (other) throw new ProductProblem(`SKU ${v.sku} already belongs to style ${other.style}.`);
-      const fields = { productId: row.id, size: v.size ?? null, stone: v.stone ?? null, finish: v.finish ?? null, wholesalePrice: v.price.toFixed(2), active: true };
+      const fields = { productId: row.id, size: v.size ?? null, stone: v.stone ?? null, finish: v.finish ?? null, wholesalePrice: v.price.toFixed(2), active: true, ...(v.stock ? { availability: v.stock } : {}) };
       await tx.insert(variant).values({ sku: v.sku, ...fields }).onConflictDoUpdate({ target: variant.sku, set: fields });
     }
     await tx.update(variant).set({ active: false }).where(and(eq(variant.productId, row.id), notInArray(variant.sku, p.variants.map((v) => v.sku))));

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { stockLabel } from "@/lib/customer";
 import type { ProductView } from "@/lib/mock";
 import { collections } from "@/lib/taxonomy";
 import { PhotoFill } from "./PhotoFill";
@@ -40,7 +41,10 @@ export function ProductCard({ p, href }: { p: ProductView; href: string }) {
         <p className="text-sm font-semibold">{p.name}</p>
         <p className="text-[11px] text-muted">Style {p.style}</p>
         {p.from !== undefined ? (
-          <p className="mt-2 text-sm font-medium">From {money(p.from)}</p>
+          <p className="mt-2 text-sm font-medium">
+            From {money(p.from)}
+            {p.stock && <span className={`ml-2 text-[11px] ${p.stock === "out" ? "text-[#9b2c1f]" : "text-muted"}`}>{stockLabel[p.stock]}</span>}
+          </p>
         ) : (
           <LockNote className="mt-2" />
         )}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useTransition } from "react";
 import { setCartQtyAction } from "@/app/(shop)/actions";
 import { cartChanged } from "@/lib/cart-events";
+import { stockLabel } from "@/lib/customer";
 import { ORDER_MINIMUM } from "@/lib/mock";
 import type { CartLine } from "@/lib/orders";
 import { Thumb } from "./Thumb";
@@ -13,6 +14,7 @@ export function CartView({ lines }: { lines: CartLine[] }) {
   const [pending, start] = useTransition();
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
   const short = Math.max(0, ORDER_MINIMUM - subtotal);
+  const soldOut = lines.some((l) => l.stock === "out");
   useEffect(() => {
     cartChanged();
   }, [lines]);
@@ -41,6 +43,7 @@ export function CartView({ lines }: { lines: CartLine[] }) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{l.name}</p>
               <p className="text-[11px] text-muted">{l.sku}{l.detail && ` · ${l.detail}`}</p>
+              {l.stock && <p className={`text-[11px] ${l.stock === "out" ? "font-medium text-[#9b2c1f]" : "text-muted"}`}>{stockLabel[l.stock]}</p>}
               <button disabled={pending} onClick={() => setQty(l.sku, 0)} className="mt-1 text-[11px] text-accent">
                 Remove
               </button>
@@ -76,7 +79,10 @@ export function CartView({ lines }: { lines: CartLine[] }) {
             Order minimum is {money(ORDER_MINIMUM)}. Add {money(short)} more to check out.
           </p>
         )}
-        {short > 0 || pending ? (
+        {soldOut && (
+          <p role="alert" className="rounded-xl bg-[#fde4e1] p-3 text-xs text-[#9b2c1f]">Remove the out of stock items to check out.</p>
+        )}
+        {short > 0 || soldOut || pending ? (
           <button disabled className={`${btnPrimary} w-full`}>Check out</button>
         ) : (
           <Link href="/checkout" className={`${btnPrimary} w-full`}>Check out</Link>

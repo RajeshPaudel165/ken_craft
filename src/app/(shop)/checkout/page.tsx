@@ -11,7 +11,7 @@ export const metadata = { title: "Checkout | KenCraft" };
 export default async function CheckoutPage() {
   const buyer = await requireBuyer();
   const lines = await getCart(buyer.userId);
-  if (lines.length === 0) redirect("/cart");
+  if (lines.length === 0 || lines.some((l) => l.stock === "out")) redirect("/cart");
   const addresses = await listAddresses(buyer.accountId);
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
   const terms = (Object.keys(paymentTerms) as Term[]).filter((t) => buyer.terms.includes(paymentTerms[t]));

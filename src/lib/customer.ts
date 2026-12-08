@@ -41,3 +41,14 @@ export function csvCell(value: string | number | null | undefined) {
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
+
+export const stockLabel = { made: "Made to order", out: "Out of stock" } as const;
+
+// When an invoice falls due: counted from the day it shipped.
+export function dueDate(term: string, shippedOn: string | undefined) {
+  if (term === "COD") return "On delivery";
+  const days = Number(term.match(/^Net (\d+)$/)?.[1]);
+  if (!days) return term;
+  if (!shippedOn) return `${days} days after shipping`;
+  return new Date(Date.parse(shippedOn) + days * 86_400_000).toISOString().slice(0, 10);
+}

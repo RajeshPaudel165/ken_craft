@@ -16,6 +16,7 @@ export const adminSections = [
     ],
   },
   { key: "orders", label: "Orders", href: "/admin/orders", roles: ["manager", "order"] },
+  { key: "sales", label: "Sales", href: "/admin/sales", roles: ["manager"] },
   { key: "messages", label: "Messages", href: "/admin/messages", roles: ["manager", "account"] },
   { key: "staff", label: "Staff", href: "/admin/staff", roles: ["manager"] },
   { key: "audit", label: "Audit log", href: "/admin/audit-log", roles: ["manager"] },

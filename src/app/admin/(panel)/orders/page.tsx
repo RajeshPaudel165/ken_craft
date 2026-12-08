@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { btnGhost, inputCls, money, StatusBadge } from "@/components/ui";
 import { requireSection } from "@/lib/auth/guard";
-import { listOrders } from "@/lib/orders";
+import { listOrders, ordersWithSku } from "@/lib/orders";
 
 export const metadata = { title: "Orders | KenCraft staff" };
 
@@ -12,17 +12,24 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
   const { q = "", status = "" } = await searchParams;
   const needle = String(q).trim().toLowerCase().replace(/^#/, "");
   const all = await listOrders();
+  // A short search is an order or PO number; it must not match inside every tracking ID.
+  const long = needle.length >= 3;
+  const bySku = long ? await ordersWithSku(needle) : new Set<string>();
   const orders = all.filter(
     (o) =>
       (!status || o.status === status) &&
-      (!needle || [String(o.number), o.company, o.trackingId, o.carrierTracking, o.poNumber, o.email].some((v) => v?.toLowerCase().includes(needle))),
+      (!needle ||
+        bySku.has(o.id) ||
+        [String(o.number), o.company, o.contact, o.trackingId, o.carrierTracking, o.poNumber, o.email].some((v) =>
+          long ? v?.toLowerCase().includes(needle) : v?.toLowerCase() === needle,
+        )),
   );
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Orders</h1>
       <p className="mt-1 text-sm text-muted">Review, print and ship submitted orders. Order staff and managers only.</p>
       <form role="search" className="mt-5 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} aria-label="Search orders" placeholder="Order number, company, PO or tracking" className={`${inputCls} !w-80`} />
+        <input name="q" defaultValue={q} aria-label="Search orders" placeholder="Order, company, SKU, PO or tracking" className={`${inputCls} !w-80`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-40`}>
           <option value="">All statuses</option>
           {statuses.map((s) => <option key={s}>{s}</option>)}

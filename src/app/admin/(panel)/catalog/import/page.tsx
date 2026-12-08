@@ -24,7 +24,7 @@ export default async function ImportPage() {
           Collections: cz, larimar, opal. new_arrival: yes or leave empty.
         </p>
         <a
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${importColumns.join(",")}\nKC2001,Example Ring,Sterling band,Ladies Rings,cz,yes,KC2001-7,7,CZ,Rhodium,12.50\n`)}`}
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${importColumns.join(",")}\nKC2001,Example Ring,Sterling band,Ladies Rings,cz,yes,KC2001-7,7,CZ,Rhodium,12.50,in stock\n`)}`}
           download="product-template.csv"
           className="mt-3 inline-block text-xs text-accent"
         >

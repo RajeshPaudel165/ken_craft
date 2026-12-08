@@ -34,7 +34,7 @@ export async function addToCartAction(items: unknown): Promise<{ error?: string 
   if (!parsed.success) return { error: "Enter a whole quantity for at least one item." };
   const added = await addToCart(buyer.userId, parsed.data);
   await syncCount(buyer.userId);
-  return added ? {} : { error: "That item is no longer available." };
+  return added ? {} : { error: "That item is out of stock or no longer available." };
 }
 
 export async function setCartQtyAction(rawSku: unknown, rawQty: unknown) {
@@ -168,8 +168,13 @@ export async function quickOrderAction(formData: FormData): Promise<Answer> {
   const buyer = await requireBuyer();
   const { items, bad } = parseSkuList(String(formData.get("list") ?? "").slice(0, 5000));
   const find = await skuLookup();
+  const soldOut: string[] = [];
   const known = items.flatMap((i) => {
     const sku = find(i.sku) ? i.sku : i.sku.toUpperCase();
+    if (find(sku)?.variant.stock === "out") {
+      soldOut.push(sku);
+      return [];
+    }
     if (find(sku)) return [{ sku, qty: i.qty }];
     bad.push(i.sku);
     return [];
@@ -177,7 +182,7 @@ export async function quickOrderAction(formData: FormData): Promise<Answer> {
   if (known.length) await addToCart(buyer.userId, known);
   await syncCount(buyer.userId);
   refresh();
-  const missed = bad.length ? ` Not found: ${bad.join(", ")}.` : "";
+  const missed = (bad.length ? ` Not found: ${bad.join(", ")}.` : "") + (soldOut.length ? ` Out of stock: ${soldOut.join(", ")}.` : "");
   if (!known.length) return { message: `Nothing was added.${missed}` };
   return { ok: true, message: `Added ${known.length} ${known.length === 1 ? "item" : "items"}.${missed}` };
 }

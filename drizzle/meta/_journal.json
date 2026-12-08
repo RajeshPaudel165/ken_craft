@@ -50,6 +50,13 @@
       "when": 1796719759520,
       "tag": "0006_outgoing_ultimo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796720932247,
+      "tag": "0007_powerful_bloodstorm",
+      "breakpoints": true
     }
   ]
 }

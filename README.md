@@ -35,6 +35,8 @@ An application from `/sign-up` waits in the admin site under Accounts until some
 
 Customers see four statuses (Order placed, Being prepared, Shipped, Cancelled) and can cancel only while an order is still "Order placed". In their account they can also message staff about an order, search and download orders, print one, save items, order from a pasted SKU list, and change their settings.
 
+Each SKU is in stock, made to order or out of stock (set in the product form or a `stock` column in the import sheet). Out of stock items cannot be ordered. Before an order ships, staff can change quantities and leave a message the customer sees, and each order has an invoice and a packing slip. Managers have a Sales page. The PDF catalogs page stays hidden until files are listed in `src/lib/site.ts`.
+
 Customer sessions end after 12 hours without a visit, and after 7 days at most.
 
 Order emails are only sent when `RESEND_API_KEY` and `EMAIL_FROM` are set (see `.env.example`). Set `SITE_URL` too, so the emails can link to the order.

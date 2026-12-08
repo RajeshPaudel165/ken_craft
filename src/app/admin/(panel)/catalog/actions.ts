@@ -28,7 +28,7 @@ export type ProductState = { error?: string; saved?: string; note?: string };
 export async function saveProductAction(formData: FormData): Promise<ProductState> {
   const session = await requireSection("catalog");
   const column = (name: string) => formData.getAll(name).map(String);
-  const [sku, size, stone, finish, price] = ["sku", "size", "stone", "finish", "price"].map(column);
+  const [sku, size, stone, finish, price, stock] = ["sku", "size", "stone", "finish", "price", "stock"].map(column);
   const parsed = productSchema.safeParse({
     style: formData.get("style") ?? "",
     name: formData.get("name") ?? "",
@@ -37,8 +37,9 @@ export async function saveProductAction(formData: FormData): Promise<ProductStat
     collections: column("collections"),
     isNew: formData.get("isNew") === "on",
     variants: sku
-      .map((s, i) => ({ sku: s, size: size[i] ?? "", stone: stone[i] ?? "", finish: finish[i] ?? "", price: price[i] ?? "" }))
-      .filter((v) => Object.values(v).some((x) => x.trim())),
+      .map((s, i) => ({ sku: s, size: size[i] ?? "", stone: stone[i] ?? "", finish: finish[i] ?? "", price: price[i] ?? "", stock: stock[i] || undefined }))
+      // A row left blank is ignored; the stock list always has a value, so it does not count.
+      .filter((v) => [v.sku, v.size, v.stone, v.finish, v.price].some((x) => x.trim())),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 

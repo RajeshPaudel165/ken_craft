@@ -192,6 +192,7 @@ export const variant = pgTable(
     finish: text("finish"),
     wholesalePrice: numeric("wholesale_price", { precision: 10, scale: 2 }).notNull(),
     active: boolean("active").notNull().default(true),
+    availability: text("availability").notNull().default("in"), // "in", "made" (to order) or "out"
   },
   (t) => [
     index("variant_product_idx").on(t.productId),
@@ -273,6 +274,7 @@ export const orders = pgTable(
     trackingId: text("tracking_id").unique(),
     poNumber: text("po_number"),
     notes: text("notes"),
+    staffNote: text("staff_note"), // from KenCraft, shown to the customer
     carrier: text("carrier"),
     carrierTracking: text("carrier_tracking"),
     shippedAt: timestamp("shipped_at", { withTimezone: true }),

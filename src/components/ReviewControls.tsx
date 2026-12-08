@@ -31,7 +31,7 @@ export function ReviewControls({ id, status, terms, reason, termLabels }: Props)
         <h2 className="text-sm font-semibold">Decision</h2>
         <StatusBadge status={status} />
       </div>
-      <p className="mt-2 text-xs text-muted">Check the resale certificate sent to sales@kencraft.com before approving.</p>
+      <p className="mt-2 text-xs text-muted">Check the resale certificate before approving.</p>
 
       <fieldset className="mt-4">
         <legend className="text-xs font-medium">Allowed payment terms</legend>

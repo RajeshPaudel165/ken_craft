@@ -1,14 +1,14 @@
 // Server only. Cart, orders and addresses for signed-in customers, stored in the database.
 // Prices are always read from the server's catalog, never from anything the browser sends.
 import { randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { address, buyerAccount, buyerUser, cart, cartItem, orderItem, orders, product, variant } from "@/db/schema";
 import { paymentTerms, type Term } from "./buyers";
 import { skuLookup } from "./catalog";
 import { ORDER_MINIMUM } from "./mock";
 
-export type CartLine = { sku: string; name: string; detail: string; qty: number; price: number; image?: string };
+export type CartLine = { sku: string; name: string; detail: string; qty: number; price: number; image?: string; stock?: "made" | "out" };
 
 const MAX_QTY = 10_000;
 
@@ -58,7 +58,7 @@ function toLine(find: Lookup, sku: string, qty: number): CartLine[] {
   if (!found) return [];
   const { product: p, variant: v } = found;
   const detail = [v.size && `Size ${v.size}`, v.stone, v.finish].filter(Boolean).join(" · ");
-  return [{ sku, name: p.name, detail, qty, price: v.price, image: p.images?.[0] }];
+  return [{ sku, name: p.name, detail, qty, price: v.price, image: p.images?.[0], stock: v.stock }];
 }
 
 export async function getCart(userId: string): Promise<CartLine[]> {
@@ -78,6 +78,7 @@ export async function addToCart(userId: string, items: { sku: string; qty: numbe
   const find = await skuLookup();
   let added = 0;
   for (const item of items) {
+    if (find(item.sku)?.variant.stock === "out") continue;
     const v = await variantId(find, item.sku);
     if (!v) continue;
     added++;
@@ -138,6 +139,8 @@ export async function placeOrder(input: OrderInput): Promise<{ number: number } 
         const sku = skus.find((s) => s.id === t.variantId)!.sku;
         return toLine(find, sku, t.qty).map((line) => ({ ...line, variantId: t.variantId }));
       });
+      const gone = lines.filter((l) => l.stock === "out");
+      if (gone.length) throw new OrderProblem(`Out of stock: ${gone.map((l) => l.sku).join(", ")}. Remove it from your cart.`);
       const cents = lines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.qty, 0);
       if (cents < ORDER_MINIMUM * 100) throw new OrderProblem(`The minimum order is $${ORDER_MINIMUM}.`);
 
@@ -200,6 +203,8 @@ async function selectOrders(where: { accountId?: string; number?: number }) {
     shipTo: order.shipTo,
     poNumber: order.poNumber,
     notes: order.notes,
+    staffNote: order.staffNote,
+    accountId: order.buyerAccountId,
     trackingId: order.trackingId,
     carrier: order.carrier,
     carrierTracking: order.carrierTracking,
@@ -217,7 +222,7 @@ export async function findOrder(number: string, accountId?: string) {
   const items = await db.select().from(orderItem).where(eq(orderItem.orderId, order.id)).orderBy(asc(orderItem.skuSnapshot));
   return {
     ...order,
-    lines: items.map((i) => ({ sku: i.skuSnapshot, name: i.nameSnapshot, qty: i.qty, price: Number(i.unitPriceSnapshot) })),
+    lines: items.map((i) => ({ id: i.id, sku: i.skuSnapshot, name: i.nameSnapshot, qty: i.qty, price: Number(i.unitPriceSnapshot) })),
   };
 }
 
@@ -247,9 +252,35 @@ export async function clearCart(userId: string) {
   await db.delete(cartItem).where(eq(cartItem.cartId, await cartId(userId)));
 }
 
+export async function setStaffNote(number: number, note: string) {
+  await db.update(orders).set({ staffNote: note || null }).where(eq(orders.orderNumber, number));
+}
+
+// Staff change quantities before shipping; 0 removes a line. Prices stay as ordered.
+// Returns what changed, for the audit log.
+export async function changeOrder(number: number, quantities: Map<string, number>, note: string): Promise<{ changes: string } | { error: string }> {
+  return db.transaction(async (tx) => {
+    // Locked, so it cannot be shipped or cancelled half way through.
+    const [order] = await tx.select({ id: orders.id }).from(orders).where(and(live(number), isNull(orders.shippedAt))).for("update");
+    if (!order) return { error: "A shipped or cancelled order cannot be changed." };
+    const items = await tx.select().from(orderItem).where(eq(orderItem.orderId, order.id));
+    const next = items.map((i) => ({ ...i, next: quantities.get(i.id) ?? i.qty }));
+    const changed = next.filter((i) => i.next !== i.qty);
+    if (changed.length === 0) return { error: "No quantity was changed." };
+    if (next.every((i) => i.next === 0)) return { error: "To remove everything, cancel the order instead." };
+    for (const i of changed) {
+      if (i.next === 0) await tx.delete(orderItem).where(eq(orderItem.id, i.id));
+      else await tx.update(orderItem).set({ qty: i.next }).where(eq(orderItem.id, i.id));
+    }
+    const cents = next.reduce((sum, i) => sum + Math.round(Number(i.unitPriceSnapshot) * 100) * i.next, 0);
+    await tx.update(orders).set({ subtotal: (cents / 100).toFixed(2), staffNote: note }).where(eq(orders.id, order.id));
+    return { changes: changed.map((i) => `${i.skuSnapshot} ${i.qty} to ${i.next}`).join(", ") };
+  });
+}
+
 // Only before it has shipped.
-export async function cancelOrder(number: number) {
-  const done = await db.update(orders).set({ status: "cancelled" }).where(and(live(number), isNull(orders.shippedAt))).returning({ id: orders.id });
+export async function cancelOrder(number: number, reason = "") {
+  const done = await db.update(orders).set({ status: "cancelled", ...(reason ? { staffNote: reason } : {}) }).where(and(live(number), isNull(orders.shippedAt))).returning({ id: orders.id });
   return done.length > 0;
 }
 
@@ -285,4 +316,21 @@ export async function addAddress(accountId: string, a: { line1: string; city: st
   if (existing.length >= 20) return false;
   await db.insert(address).values({ ...a, buyerAccountId: accountId, isDefault: existing.length === 0 });
   return true;
+}
+
+// Order ids that include a SKU containing the search text.
+export async function ordersWithSku(text: string) {
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await db.select({ id: orderItem.orderId }).from(orderItem).where(ilike(orderItem.skuSnapshot, pattern));
+  return new Set(rows.map((r) => r.id));
+}
+
+// Every line of orders placed since a date, leaving out cancelled ones.
+export async function soldSince(since: Date) {
+  const rows = await db
+    .select({ sku: orderItem.skuSnapshot, name: orderItem.nameSnapshot, qty: orderItem.qty, price: orderItem.unitPriceSnapshot })
+    .from(orderItem)
+    .innerJoin(orders, eq(orderItem.orderId, orders.id))
+    .where(and(ne(orders.status, "cancelled"), gte(orders.createdAt, since)));
+  return rows.map((r) => ({ ...r, price: Number(r.price) }));
 }
