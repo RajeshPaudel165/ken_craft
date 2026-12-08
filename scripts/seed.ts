@@ -1,11 +1,11 @@
 // Loads departments, collections and the sample products into Postgres.
 // Safe to run more than once: rows are matched on slug, style number and SKU.
 //
-//   npm run db:seed
+//   npm run db:seed            only if the catalog is empty (runs on every Vercel build)
+//   npm run db:seed -- --force overwrite the sample products again
 //
 // Replace the sample products with KenCraft's real catalog (admin Excel import) before launch.
-import { config } from "dotenv";
-config({ path: [".env.local", ".env"], quiet: true });
+import "./load-env";
 import { sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { collection, department, product, productCollection, variant } from "../src/db/schema";
@@ -13,6 +13,11 @@ import { products } from "../src/lib/mock";
 import { collections, departments } from "../src/lib/taxonomy";
 
 async function main() {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(product);
+  if (n > 0 && !process.argv.includes("--force")) {
+    console.log(`Catalog already has ${n} products; skipping seed (use --force to reload the samples).`);
+    return;
+  }
   const deptIds = new Map<string, string>();
   // Parents first so children can point at them.
   const ordered = [...departments].sort((a, b) => Number("parent" in a) - Number("parent" in b));

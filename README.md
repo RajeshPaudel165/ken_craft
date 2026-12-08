@@ -27,6 +27,8 @@ npm run db:seed              # load departments, collections and the sample prod
 npm run staff:setup -- --email you@example.com   # a staff login for /admin
 ```
 
+On Vercel, the `vercel-build` script runs the migrations and seeds an empty catalog before every build, so a new database is set up by the first deploy.
+
 ### How buyer sign-in works
 
 1. A buyer registers at `/sign-up` with email and password, or with Google and then the business form. This creates a **pending** `buyer_account`.

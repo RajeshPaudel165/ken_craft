@@ -8,6 +8,7 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://localhost:5432/kencraft",
+    // Migrations prefer a direct connection (Neon sets DATABASE_URL_UNPOOLED).
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "postgres://localhost:5432/kencraft",
   },
 });
