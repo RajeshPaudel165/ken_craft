@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AccountForm } from "@/components/auth/AccountForm";
 import { Breadcrumbs } from "@/components/ui";
+import { getBuyerSession } from "@/lib/auth/buyer";
+import { googleEnabled } from "@/lib/auth/providers";
 
 export const metadata = { title: "Customer registration | KenCraft" };
 
@@ -17,7 +21,16 @@ export default function SignUpPage() {
         </div>
         <p className="mt-6 text-xs leading-6 text-muted">Already a customer? <Link href="/sign-in" className="font-medium text-accent hover:underline">Sign in to your account ›</Link></p>
       </aside>
-      <section aria-labelledby="registration-title"><h2 id="registration-title" className="mb-6 text-2xl font-semibold tracking-tight">Customer registration</h2><AccountForm mode="signup" /></section>
+      <section aria-labelledby="registration-title"><h2 id="registration-title" className="mb-6 text-2xl font-semibold tracking-tight">Customer registration</h2><Suspense fallback={<p className="text-sm text-muted">Loading…</p>}><RegistrationForm /></Suspense></section>
     </div>
   </div>;
+}
+
+// Signed in without business details (new Google user): finish the application.
+// Signed in with an application already: nothing to fill in here.
+async function RegistrationForm() {
+  const session = await getBuyerSession();
+  if (session?.buyer) redirect(session.buyer.status === "approved" ? "/catalog" : "/apply/submitted");
+  if (session) return <AccountForm mode="complete" email={session.email} />;
+  return <AccountForm mode="signup" google={googleEnabled} />;
 }

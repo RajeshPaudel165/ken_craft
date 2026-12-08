@@ -26,7 +26,7 @@ export default async function AdminCatalogPage() {
             {products.map((p) => (
               <tr key={p.style} className="border-t border-hairline">
                 <td className="p-4 font-medium">
-                  <span className="flex items-center gap-3"><Thumb sku={p.variants[0].sku} className="size-10" />{p.style}</span>
+                  <span className="flex items-center gap-3"><Thumb sku={p.variants[0].sku} art={p.art} collection={p.collections[0]} className="size-10" />{p.style}</span>
                 </td>
                 <td className="p-4">{p.name}</td>
                 <td className="p-4">{findDepartment(p.department)?.name}</td>

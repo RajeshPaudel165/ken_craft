@@ -2,19 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, btnPrimary, btnGhost, Container, LockNote, type Crumb } from "@/components/ui";
-import { findProduct, products, toPublic } from "@/lib/mock";
+import { getProduct, getProducts } from "@/lib/data/catalog";
+import { toPublic } from "@/lib/products";
 import { findDepartment } from "@/lib/taxonomy";
 
 type Params = { style: string };
 
-export function generateStaticParams(): Params[] {
-  return products.map((p) => ({ style: p.style }));
+export async function generateStaticParams(): Promise<Params[]> {
+  return (await getProducts()).map((p) => ({ style: p.style }));
 }
 
 // Public preview. Uses toPublic(), so wholesale prices never reach this page.
 export default async function PublicProductPage({ params }: { params: Promise<Params> }) {
   const { style } = await params;
-  const found = findProduct(style);
+  const found = await getProduct(style);
   if (!found) notFound();
   const p = toPublic(found);
   const dept = findDepartment(p.department);

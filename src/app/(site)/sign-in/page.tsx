@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { AccountForm } from "@/components/auth/AccountForm";
 import { Breadcrumbs } from "@/components/ui";
+import { googleEnabled } from "@/lib/auth/providers";
 
 export const metadata = { title: "Sign in | KenCraft" };
 
@@ -17,7 +18,7 @@ export default function SignInPage() {
         <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">Your wholesale account</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight">Welcome back.</h1>
         <p className="mb-8 mt-3 text-sm leading-6 text-muted">Sign in with your email and password. Approved accounts can access wholesale pricing and ordering.</p>
-        <AccountForm mode="login" />
+        <AccountForm mode="login" google={googleEnabled} />
       </section>
     </div>
   </div>;

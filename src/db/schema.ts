@@ -27,6 +27,73 @@ export const roleName = pgEnum("role_name", ["manager", "account", "catalog", "o
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
+// ---------- sign-in (Better Auth) ----------
+// Tables Better Auth reads and writes. Field names follow Better Auth's model
+// (user, session, account, verification); the auth_ prefix keeps them apart from
+// business tables. A buyer_user row links to auth_user once the buyer registers.
+export const authUser = pgTable("auth_user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const authSession = pgTable(
+  "auth_session",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_session_user_idx").on(t.userId)],
+);
+
+// One row per sign-in method: "credential" (email + password hash) or an OAuth provider.
+export const authAccount = pgTable(
+  "auth_account",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_account_user_idx").on(t.userId)],
+);
+
+export const authVerification = pgTable(
+  "auth_verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_verification_identifier_idx").on(t.identifier)],
+);
+
 // ---------- staff ----------
 export const role = pgTable("role", {
   id: id(),
@@ -49,6 +116,8 @@ export const buyerAccount = pgTable("buyer_account", {
   id: id(),
   companyName: text("company_name").notNull(),
   phone: text("phone"),
+  taxId: text("tax_id"),
+  mailingList: boolean("mailing_list").notNull().default(false),
   status: accountStatus("status").notNull().default("pending"),
   allowedTerms: paymentTerm("allowed_terms").array().notNull().default(sql`'{}'::payment_term[]`),
   approvedBy: uuid("approved_by").references(() => staffUser.id),
@@ -64,6 +133,10 @@ export const buyerUser = pgTable(
     buyerAccountId: uuid("buyer_account_id")
       .notNull()
       .references(() => buyerAccount.id),
+    // The sign-in identity. Unique: one auth user belongs to at most one buyer account.
+    authUserId: text("auth_user_id")
+      .unique()
+      .references(() => authUser.id, { onDelete: "set null" }),
     email: text("email").notNull().unique(),
     name: text("name").notNull(),
     createdAt: createdAt(),
@@ -130,6 +203,8 @@ export const product = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     departmentId: uuid("department_id").references(() => department.id),
+    // Placeholder drawing used until real product photos are uploaded.
+    art: text("art").notNull().default("ring"),
     status: productStatus("status").notNull().default("draft"),
     // New arrivals are a flag on the product, not their own table.
     isNewArrival: boolean("is_new_arrival").notNull().default(false),
@@ -245,6 +320,8 @@ export const orders = pgTable(
       .notNull(),
     status: orderStatus("status").notNull().default("submitted"),
     subtotal: numeric("subtotal", { precision: 12, scale: 2 }).notNull(),
+    poNumber: text("po_number"),
+    notes: text("notes"),
     printedBy: uuid("printed_by").references(() => staffUser.id),
     printedAt: timestamp("printed_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -280,6 +357,9 @@ export const auditLog = pgTable(
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     staffUserId: uuid("staff_user_id").references(() => staffUser.id),
+    // Who acted, as text. Staff sign in from the STAFF_USERS list, which has no
+    // staff_user row yet, so their email is kept here.
+    actorEmail: text("actor_email"),
     action: text("action").notNull(),
     recordType: text("record_type").notNull(),
     recordId: text("record_id").notNull(),

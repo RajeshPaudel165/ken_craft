@@ -1,18 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { demoCart, ORDER_MINIMUM } from "@/lib/mock";
+import { useOptimistic, useTransition } from "react";
+import { setCartQty } from "@/app/(shop)/actions";
+import type { CartLine } from "@/lib/data/cart";
+import { ORDER_MINIMUM } from "@/lib/products";
+import type { ArtKind } from "@/lib/site";
 import { Thumb } from "./Thumb";
 import { btnGhost, btnPrimary, inputCls, money } from "./ui";
 
-export function CartView() {
-  const [lines, setLines] = useState(demoCart);
+type Line = CartLine & { art?: ArtKind; collection?: string };
+
+// Lines come from the server; edits save straight away through setCartQty.
+export function CartView({ lines: saved }: { lines: Line[] }) {
+  const [, startTransition] = useTransition();
+  const [lines, setLines] = useOptimistic(saved, (ls: Line[], change: { sku: string; qty: number }) =>
+    change.qty === 0 ? ls.filter((l) => l.sku !== change.sku) : ls.map((l) => (l.sku === change.sku ? { ...l, qty: change.qty } : l)),
+  );
+  const save = (sku: string, qty: number) =>
+    startTransition(async () => {
+      setLines({ sku, qty });
+      await setCartQty(sku, qty);
+    });
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
   const short = Math.max(0, ORDER_MINIMUM - subtotal);
 
-  const setQty = (sku: string, raw: string) =>
-    setLines((ls) => ls.map((l) => (l.sku === sku ? { ...l, qty: Math.max(1, Math.floor(Number(raw) || 1)) } : l)));
+  const setQty = (sku: string, raw: string) => save(sku, Math.max(1, Math.floor(Number(raw) || 1)));
 
   if (lines.length === 0) {
     return (
@@ -28,11 +41,11 @@ export function CartView() {
       <ul className="divide-y divide-hairline rounded-3xl border border-hairline">
         {lines.map((l) => (
           <li key={l.sku} className="flex items-center gap-4 p-5">
-            <Thumb sku={l.sku} className="size-16" />
+            <Thumb sku={l.sku} art={l.art} collection={l.collection} className="size-16" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{l.name}</p>
               <p className="text-[11px] text-muted">{l.sku} · {l.detail}</p>
-              <button onClick={() => setLines((ls) => ls.filter((x) => x.sku !== l.sku))} className="mt-1 text-[11px] text-accent">
+              <button onClick={() => save(l.sku, 0)} className="mt-1 text-[11px] text-accent">
                 Remove
               </button>
             </div>

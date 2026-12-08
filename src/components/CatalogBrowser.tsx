@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ProductView } from "@/lib/mock";
+import type { ProductView } from "@/lib/products";
 import { collections, topDepartments } from "@/lib/taxonomy";
 import { ProductCard } from "./ProductCard";
 import { inputCls } from "./ui";

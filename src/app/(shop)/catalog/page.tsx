@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { SearchResults } from "@/components/SearchResults";
 import { Container, PageTitle } from "@/components/ui";
-import { products, toView } from "@/lib/mock";
+import { requireApprovedBuyer } from "@/lib/auth/buyer";
+import { getProducts } from "@/lib/data/catalog";
+import { toView } from "@/lib/products";
 
 export const metadata = { title: "Catalog | KenCraft" };
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
   // Approved buyers only: this is the one place views carry prices.
-  const views = products.map((p) => toView(p, true));
+  await requireApprovedBuyer();
+  const views = (await getProducts()).map((p) => toView(p, true));
   return (
     <>
       <PageTitle eyebrow="Wholesale catalog" title="Catalog." sub="Search by name or SKU, then filter by department, collection, stone or finish." />

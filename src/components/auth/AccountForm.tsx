@@ -1,9 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { btnPrimary, Field, inputCls } from "@/components/ui";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { registerBuyer, signInBuyer, type AuthFormState } from "@/app/(site)/auth-actions";
+import { btnGhost, btnPrimary, Field, inputCls } from "@/components/ui";
+import { authClient } from "@/lib/auth/buyer-client";
 import { countries, regions } from "@/lib/registration";
+
+function GoogleButton({ label }: { label: string }) {
+  const [busy, setBusy] = useState(false);
+  return <button type="button" disabled={busy} onClick={async () => {
+    setBusy(true);
+    // New Google users land on /sign-up to add their business details.
+    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/catalog", newUserCallbackURL: "/sign-up" });
+    if (error) setBusy(false);
+  }} className={`${btnGhost} w-full gap-3 sm:py-3`}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+    {busy ? "Opening Google…" : label}
+  </button>;
+}
 
 function PasswordField({ confirm = false }: { confirm?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -17,26 +32,30 @@ function PasswordField({ confirm = false }: { confirm?: boolean }) {
   </label>;
 }
 
-export function AccountForm({ mode }: { mode: "login" | "signup" }) {
-  const signup = mode === "signup";
+// mode "complete": signed in (usually with Google) but no business details yet,
+// so the email and password fields are skipped.
+export function AccountForm({ mode, google = false, email }: { mode: "login" | "signup" | "complete"; google?: boolean; email?: string }) {
+  const signup = mode !== "login";
+  const completing = mode === "complete";
   const [country, setCountry] = useState("US");
-  const [notice, setNotice] = useState("");
   const [visible, setVisible] = useState(false);
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(signup ? registerBuyer : signInBuyer, {});
+  const notice = state.error ?? "";
   const regionOptions = regions[country];
 
+  // Submitted by hand rather than through the form's action prop, so a rejected
+  // attempt keeps what the person typed instead of clearing the form.
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    if (signup && data.get("password") !== data.get("confirmPassword")) {
+    if (signup && !completing && data.get("password") !== data.get("confirmPassword")) {
       const confirmation = form.elements.namedItem("confirmPassword") as HTMLInputElement;
       confirmation.setCustomValidity("Passwords must match.");
       confirmation.reportValidity();
       return;
     }
-    setNotice(signup
-      ? "Your form is ready. This preview does not create an account or send your details. Account registration will be available when the account service is connected."
-      : "Sign-in is not available in this preview yet. Your email and password have not been sent or saved.");
+    startTransition(() => formAction(data));
   }
 
   const section = "space-y-5 rounded-3xl border border-hairline bg-white p-6 sm:p-8";
@@ -47,8 +66,12 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
       const confirmation = event.currentTarget.elements.namedItem("confirmPassword");
       if (confirmation instanceof HTMLInputElement) confirmation.setCustomValidity("");
     }
-    setNotice("");
   }} className="space-y-6">
+    {google && !completing && <>
+      <GoogleButton label={signup ? "Sign up with Google" : "Continue with Google"} />
+      <p className="flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted"><span className="h-px flex-1 bg-hairline" />or with email<span className="h-px flex-1 bg-hairline" /></p>
+    </>}
+    {completing && <p className="rounded-2xl bg-surface p-4 text-sm leading-6">Signed in as <strong>{email}</strong>. Tell us about your business to finish your application.</p>}
     <p className="text-xs text-muted">Fields marked <span className="text-accent">*</span> are required.</p>
     {signup ? <>
       <fieldset className={section}>
@@ -80,13 +103,13 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
           <Field label="ZIP / Postal code" name="postalCode" required autoComplete="postal-code" />
           <Field label="Phone" name="phone" required type="tel" autoComplete="tel" />
         </div>
-        <Field label="Email" name="email" required type="email" autoComplete="email" />
+        {!completing && <Field label="Email" name="email" required type="email" autoComplete="email" />}
       </fieldset>
-      <fieldset className={section}>
+      {!completing && <fieldset className={section}>
         <legend className="px-2 text-sm font-semibold">Create your account</legend>
         <p className="text-sm leading-6 text-muted">Set a password for your next visit. Wholesale pricing becomes available after your business is approved.</p>
         <div className="grid gap-5 sm:grid-cols-2"><PasswordField /><PasswordField confirm /></div>
-      </fieldset>
+      </fieldset>}
       <div className="space-y-5 rounded-3xl bg-surface p-6">
         <p className="text-xs leading-6 text-muted">The final invoice total, including shipping charges, will be determined after your package is prepared.</p>
         <label className="flex items-start gap-3 text-sm"><input name="mailingList" type="checkbox" className="mt-1 size-4 accent-accent" /><span>Join our mailing list<span className="mt-1 block text-xs text-muted">Receive updates about new collections and our product range.</span></span></label>
@@ -98,9 +121,8 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
       </label>
       <div className="text-right text-xs"><Link href="/forgot-password" className="text-accent hover:underline">Forgot password?</Link></div>
     </div>}
-    <p className="text-xs leading-5 text-muted">Preview only. Account creation and sign-in are not connected yet.</p>
-    <button type="submit" className={`${btnPrimary} w-full sm:py-3`}>{signup ? "Create account" : "Sign in"}</button>
-    {notice && <p role="status" className="rounded-2xl border border-hairline bg-surface p-4 text-sm leading-6">{notice}</p>}
-    <p className="text-center text-sm text-muted">{signup ? "Already have an account?" : "New to KenCraft?"} <Link href={signup ? "/sign-in" : "/sign-up"} className="font-medium text-accent hover:underline">{signup ? "Sign in" : "Create an account"}</Link></p>
+    <button type="submit" disabled={pending} className={`${btnPrimary} w-full sm:py-3`}>{pending ? "One moment…" : completing ? "Submit application" : signup ? "Create account" : "Sign in"}</button>
+    {notice && <p role="alert" className="rounded-2xl border border-hairline bg-surface p-4 text-sm leading-6">{notice}</p>}
+    {!completing && <p className="text-center text-sm text-muted">{signup ? "Already have an account?" : "New to KenCraft?"} <Link href={signup ? "/sign-in" : "/sign-up"} className="font-medium text-accent hover:underline">{signup ? "Sign in" : "Create an account"}</Link></p>}
   </form>;
 }

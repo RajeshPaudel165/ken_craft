@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle } from "@/components/ui";
-import { collections, findCollection, productsInCollection, toView } from "@/lib/mock";
+import { getProductsInCollection } from "@/lib/data/catalog";
+import { toView } from "@/lib/products";
+import { collections, findCollection } from "@/lib/taxonomy";
 
 type Params = { slug: string };
 
@@ -13,7 +15,7 @@ export default async function CollectionPage({ params }: { params: Promise<Param
   const { slug } = await params;
   const coll = findCollection(slug);
   if (!coll) notFound();
-  const items = productsInCollection(slug).map((p) => toView(p));
+  const items = (await getProductsInCollection(slug)).map((p) => toView(p));
 
   return (
     <>

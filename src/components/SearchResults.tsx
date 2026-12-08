@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { CatalogBrowser } from "./CatalogBrowser";
-import type { ProductView } from "@/lib/mock";
+import type { ProductView } from "@/lib/products";
 
 export function SearchResults({
   products,

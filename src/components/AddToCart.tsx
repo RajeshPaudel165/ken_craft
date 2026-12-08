@@ -1,13 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { addToCart } from "@/app/(shop)/actions";
 import Link from "next/link";
-import type { Variant } from "@/lib/mock";
+import type { Variant } from "@/lib/products";
 import { btnPrimary, inputCls, money } from "./ui";
 
 export function AddToCart({ variants }: { variants: Variant[] }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [added, setAdded] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const submit = () =>
+    startTransition(async () => {
+      setError("");
+      const res = await addToCart(lines.map((v) => ({ sku: v.sku, qty: qty[v.sku] ?? 0 })));
+      if (res.ok) {
+        setAdded(true);
+        setQty({});
+      } else setError(res.error ?? "Something went wrong.");
+    });
 
   const lines = variants.filter((v) => (qty[v.sku] ?? 0) > 0);
   const total = lines.reduce((s, v) => s + v.price * (qty[v.sku] ?? 0), 0);
@@ -53,14 +66,15 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         </table>
       </div>
       <div className="mt-5 flex items-center gap-4">
-        <button disabled={lines.length === 0} onClick={() => setAdded(true)} className={btnPrimary}>
-          Add to cart{total > 0 ? ` · ${money(total)}` : ""}
+        <button disabled={lines.length === 0 || pending} onClick={submit} className={btnPrimary}>
+          {pending ? "Adding…" : `Add to cart${total > 0 ? ` · ${money(total)}` : ""}`}
         </button>
         {added && (
           <span role="status" className="text-xs text-muted">
-            Added (demo). <Link href="/cart" className="text-accent">View cart ›</Link>
+            Added. <Link href="/cart" className="text-accent">View cart ›</Link>
           </span>
         )}
+        {error && <span role="alert" className="text-xs text-[#c4401d]">{error}</span>}
       </div>
     </div>
   );

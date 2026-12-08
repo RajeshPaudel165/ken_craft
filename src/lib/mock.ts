@@ -1,20 +1,10 @@
-// Demo data used until Postgres is connected. Replace these helpers with
-// Drizzle queries; page code should not need to change shape.
+// Sample data. Pages now read Postgres (lib/data/*); this file seeds the database
+// (scripts/seed.ts) and still backs the admin screens that are not wired up yet.
+import { ORDER_MINIMUM, type Product, type Variant } from "./products";
 import type { ArtKind } from "./site";
-
-export type Variant = { sku: string; size?: string; stone?: string; finish?: string; price: number };
-export type Product = {
-  style: string;
-  name: string;
-  description: string;
-  department: string;
-  collections: string[];
-  art: ArtKind;
-  isNew: boolean;
-  variants: Variant[];
-};
-// What public pages may see: no prices, ever.
-export type PublicProduct = Omit<Product, "variants"> & { variants: Omit<Variant, "price">[] };
+export { ORDER_MINIMUM };
+export type { Product, Variant } from "./products";
+export { fromPrice, toPublic, toView, type ProductView, type PublicProduct } from "./products";
 
 import { collections, departments, childDepartments, findCollection, findDepartment, topDepartments } from "./taxonomy";
 export { collections, departments, childDepartments, findCollection, findDepartment, topDepartments };
@@ -50,11 +40,6 @@ export const products: Product[] = [
     variants: [v("KC1012-8", '8"', undefined, "Polished", 44), v("KC1012-9", '9"', undefined, "Polished", 46)] },
 ];
 
-export const toPublic = (p: Product): PublicProduct => ({
-  ...p,
-  variants: p.variants.map((v) => ({ sku: v.sku, size: v.size, stone: v.stone, finish: v.finish })),
-});
-
 export const findProduct = (style: string) => products.find((p) => p.style === style);
 
 export const productsInDepartment = (slug: string) => {
@@ -63,11 +48,9 @@ export const productsInDepartment = (slug: string) => {
 };
 export const productsInCollection = (slug: string) => products.filter((p) => p.collections.includes(slug));
 export const newArrivalProducts = () => products.filter((p) => p.isNew);
-export const fromPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
 
 // ---------- buyers, orders, staff (demo) ----------
 export type PaymentTerm = "Net 30" | "Net 45" | "COD";
-export const ORDER_MINIMUM = 250; // placeholder until the client confirms
 
 export const demoBuyer = {
   company: "Harbor Street Jewelers",
@@ -122,34 +105,6 @@ export const faqs = [
   { q: "What is sterling silver?", a: "Sterling silver is 92.5% pure silver, marked 925. [ADD KENCRAFT'S QUALITY DETAILS: stamping, plating, nickel-free, warranty.]" },
   { q: "Can I see you in person?", a: "Yes. We exhibit at trade shows. See the trade shows page for the next one." },
 ];
-
-// Serializable card model shared by server pages and the client browser.
-// `from` exists only when the caller passes withPrice (approved buyers).
-export type ProductView = {
-  style: string;
-  name: string;
-  art: ArtKind;
-  isNew: boolean;
-  department: string;
-  collections: string[];
-  stones: string[];
-  finishes: string[];
-  skus: string[];
-  from?: number;
-};
-
-export const toView = (p: Product, withPrice = false): ProductView => ({
-  style: p.style,
-  name: p.name,
-  art: p.art,
-  isNew: p.isNew,
-  department: p.department,
-  collections: p.collections,
-  stones: [...new Set(p.variants.flatMap((x) => (x.stone ? [x.stone] : [])))],
-  finishes: [...new Set(p.variants.flatMap((x) => (x.finish ? [x.finish] : [])))],
-  skus: p.variants.map((x) => x.sku),
-  ...(withPrice ? { from: fromPrice(p) } : {}),
-});
 
 // Starting cart for the demo; real carts will live in cart / cart_item.
 export const demoCart = [

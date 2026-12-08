@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Container, PageTitle } from "@/components/ui";
-import { demoBuyer } from "@/lib/mock";
+import { requireApprovedBuyer } from "@/lib/auth/buyer";
 
 const tabs = [
   { label: "Overview", href: "/account" },
@@ -8,10 +8,11 @@ const tabs = [
   { label: "Addresses", href: "/account/addresses" },
 ] as const;
 
-export default function AccountLayout({ children }: LayoutProps<"/">) {
+export default async function AccountLayout({ children }: LayoutProps<"/">) {
+  const { buyer } = await requireApprovedBuyer();
   return (
     <>
-      <PageTitle crumbs={[{ label: "Catalog", href: "/catalog" }, { label: "Account" }]} eyebrow={demoBuyer.company} title="Your account." />
+      <PageTitle crumbs={[{ label: "Catalog", href: "/catalog" }, { label: "Account" }]} eyebrow={buyer.company} title="Your account." />
       <Container>
         <nav aria-label="Account" className="mb-8 flex gap-2 text-sm">
           {tabs.map((t) => (

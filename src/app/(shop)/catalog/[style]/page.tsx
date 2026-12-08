@@ -2,19 +2,17 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
 import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, Container } from "@/components/ui";
-import { findProduct, products } from "@/lib/mock";
+import { requireApprovedBuyer } from "@/lib/auth/buyer";
+import { getProduct } from "@/lib/data/catalog";
 
 type Params = { style: string };
 
-export function generateStaticParams(): Params[] {
-  return products.map((p) => ({ style: p.style }));
-}
-
-// Private product page: prices come from the full Product, so this route
-// must only render for an approved buyer once auth is connected.
+// Private product page: prices come from the full Product, so it checks for an
+// approved buyer before loading anything.
 export default async function CatalogProductPage({ params }: { params: Promise<Params> }) {
+  await requireApprovedBuyer();
   const { style } = await params;
-  const p = findProduct(style);
+  const p = await getProduct(style);
   if (!p) notFound();
 
   return (

@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { SearchResults } from "@/components/SearchResults";
 import { Container, PageTitle } from "@/components/ui";
-import { products, toView } from "@/lib/mock";
+import { getProducts } from "@/lib/data/catalog";
+import { toView } from "@/lib/products";
 
 export const metadata = { title: "Search | KenCraft" };
 
-export default function SearchPage() {
+export default async function SearchPage() {
   // Public search: views are built without prices.
-  const views = products.map((p) => toView(p));
+  const views = (await getProducts()).map((p) => toView(p));
   return (
     <>
       <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Search" }]} eyebrow="Search" title="Find a style." sub="Search by style name or SKU. Partial SKUs work." />

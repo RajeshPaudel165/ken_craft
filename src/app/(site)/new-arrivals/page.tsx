@@ -1,11 +1,12 @@
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle } from "@/components/ui";
-import { newArrivalProducts, toView } from "@/lib/mock";
+import { getNewArrivals } from "@/lib/data/catalog";
+import { toView } from "@/lib/products";
 
 export const metadata = { title: "New arrivals | KenCraft" };
 
-export default function NewArrivalsPage() {
-  const items = newArrivalProducts().map((p) => toView(p));
+export default async function NewArrivalsPage() {
+  const items = (await getNewArrivals()).map((p) => toView(p));
   return (
     <>
       <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "New arrivals" }]} eyebrow="Just added" title="New arrivals." sub="The latest styles from KenCraft. Wholesale prices open once your account is approved." />

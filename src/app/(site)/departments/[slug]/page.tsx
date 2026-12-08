@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle, type Crumb } from "@/components/ui";
-import { productsInDepartment, toView } from "@/lib/mock";
+import { getProductsInDepartment } from "@/lib/data/catalog";
+import { toView } from "@/lib/products";
 import { childDepartments, departments, findDepartment } from "@/lib/taxonomy";
 
 type Params = { slug: string };
@@ -22,7 +23,7 @@ export default async function DepartmentPage({ params }: { params: Promise<Param
   // Siblings let you hop between sub-departments without going back up.
   const siblings = parent ? childDepartments(parent.slug) : [];
   // Public page: toView without prices.
-  const items = productsInDepartment(slug).map((p) => toView(p));
+  const items = (await getProductsInDepartment(slug)).map((p) => toView(p));
 
   const crumbs: Crumb[] = [
     { label: "Home", href: "/" },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ProductView } from "@/lib/mock";
+import type { ProductView } from "@/lib/products";
 import { collections } from "@/lib/taxonomy";
 import { PhotoFill } from "./PhotoFill";
 import { LockNote, money } from "./ui";

@@ -1,5 +1,6 @@
 "use client";
 
+import { signOutBuyer } from "@/app/(site)/auth-actions";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -195,9 +196,9 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
           {buyer ? (
             <>
-              <Link href="/" className="hidden text-white/75 hover:text-white lg:block">
-                Sign out
-              </Link>
+              <form action={signOutBuyer} className="hidden lg:block">
+                <button className="text-white/75 hover:text-white">Sign out</button>
+              </form>
               <Link href="/cart" className="flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 font-medium">
                 Cart
                 {cartCount > 0 && (
@@ -399,7 +400,9 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
           <div className="mt-8 flex flex-wrap gap-3">
             {buyer ? (
-              <Link href="/" className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</Link>
+              <form action={signOutBuyer}>
+                <button className="rounded-full border border-white/25 px-5 py-2.5 text-sm">Sign out</button>
+              </form>
             ) : (
               <>
                 <Link href="/sign-up" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium">Create account</Link>
