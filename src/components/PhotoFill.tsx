@@ -10,6 +10,7 @@ export function PhotoFill({
   alt = "",
   sizes = "(min-width: 768px) 25vw, 50vw",
   className = "",
+  src,
 }: {
   kind: ArtKind;
   seed: string;
@@ -17,8 +18,9 @@ export function PhotoFill({
   alt?: string;
   sizes?: string;
   className?: string;
+  src?: string; // the product's own photo, when it has one
 }) {
-  const p = photoFor(kind, seed, collection);
+  const p = src ? { src, position: "50% 50%" } : photoFor(kind, seed, collection);
   return (
     <Image
       src={p.src}

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
 import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, Container } from "@/components/ui";
-import { findProduct, products } from "@/lib/mock";
+import { findProduct, products } from "@/lib/catalog";
 
 type Params = { style: string };
 
@@ -24,8 +24,8 @@ export default async function CatalogProductPage({ params }: { params: Promise<P
       </div>
       <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
         <div>
-          <ProductGallery kind={p.art} seed={p.style} collection={p.collections[0]} alt={p.name} count={4} />
-          <p className="mt-2 text-[11px] text-muted">Zoomable photos will replace these placeholders.</p>
+          <ProductGallery kind={p.art} seed={p.style} collection={p.collections[0]} alt={p.name} count={4} images={p.images} />
+          {!p.images && <p className="mt-2 text-[11px] text-muted">Zoomable photos will replace these placeholders.</p>}
         </div>
         <div>
           {p.isNew && <span className="rounded-full bg-[#c4401d] px-2 py-0.5 text-[9px] font-bold text-white">NEW</span>}

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle, type Crumb } from "@/components/ui";
-import { productsInDepartment, toView } from "@/lib/mock";
+import { productsInDepartment } from "@/lib/catalog";
+import { toView } from "@/lib/mock";
 import { childDepartments, departments, findDepartment } from "@/lib/taxonomy";
 
 type Params = { slug: string };

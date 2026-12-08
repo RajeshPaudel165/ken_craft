@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, btnPrimary, btnGhost, Container, LockNote, type Crumb } from "@/components/ui";
-import { findProduct, products, toPublic } from "@/lib/mock";
+import { findProduct, products } from "@/lib/catalog";
+import { toPublic } from "@/lib/mock";
 import { findDepartment } from "@/lib/taxonomy";
 
 type Params = { style: string };
@@ -33,7 +34,7 @@ export default async function PublicProductPage({ params }: { params: Promise<Pa
         <Breadcrumbs crumbs={crumbs} />
       </div>
       <div className="grid gap-10 md:grid-cols-2">
-        <ProductGallery kind={p.art} seed={p.style} collection={p.collections[0]} alt={p.name} count={3} />
+        <ProductGallery kind={p.art} seed={p.style} collection={p.collections[0]} alt={p.name} count={3} images={p.images} />
         <div>
           {p.isNew && <span className="rounded-full bg-[#c4401d] px-2 py-0.5 text-[9px] font-bold text-white">NEW</span>}
           <h1 className="mt-2 text-4xl font-bold tracking-tight">{p.name}</h1>

@@ -12,6 +12,8 @@ export type Product = {
   art: ArtKind;
   isNew: boolean;
   variants: Variant[];
+  images?: string[]; // real product photos; stock placeholders are used without them
+  keywords?: string;
 };
 // What public pages may see: no prices, ever.
 export type PublicProduct = Omit<Product, "variants"> & { variants: Omit<Variant, "price">[] };
@@ -55,14 +57,6 @@ export const toPublic = (p: Product): PublicProduct => ({
   variants: p.variants.map((v) => ({ sku: v.sku, size: v.size, stone: v.stone, finish: v.finish })),
 });
 
-export const findProduct = (style: string) => products.find((p) => p.style === style);
-
-export const productsInDepartment = (slug: string) => {
-  const ids = new Set<string>([slug, ...childDepartments(slug).map((d) => d.slug)]);
-  return products.filter((p) => ids.has(p.department));
-};
-export const productsInCollection = (slug: string) => products.filter((p) => p.collections.includes(slug));
-export const newArrivalProducts = () => products.filter((p) => p.isNew);
 export const fromPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
 
 // ---------- buyers, orders, staff (demo) ----------
@@ -135,6 +129,7 @@ export type ProductView = {
   stones: string[];
   finishes: string[];
   skus: string[];
+  image?: string;
   from?: number;
 };
 
@@ -148,6 +143,7 @@ export const toView = (p: Product, withPrice = false): ProductView => ({
   stones: [...new Set(p.variants.flatMap((x) => (x.stone ? [x.stone] : [])))],
   finishes: [...new Set(p.variants.flatMap((x) => (x.finish ? [x.finish] : [])))],
   skus: p.variants.map((x) => x.sku),
+  image: p.images?.[0],
   ...(withPrice ? { from: fromPrice(p) } : {}),
 });
 

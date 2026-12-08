@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { silverGroups } from "@/lib/silver";
 import { collectionTiles, company } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
 
 gsap.registerPlugin(ScrollTrigger);
 
-type Panel = "departments" | "collections" | "mobile" | "search";
+type Panel = "silver" | "departments" | "collections" | "mobile" | "search";
 type NavItem = { label: string; href: string; noActive?: boolean };
 
 const publicLinks: NavItem[] = [
@@ -124,7 +125,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
   const dot = (active: boolean) =>
     active ? <span aria-hidden="true" className="absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent" /> : null;
 
-  const trigger = (id: "departments" | "collections", label: string, active: boolean) => (
+  const trigger = (id: "silver" | "departments" | "collections", label: string, active: boolean) => (
     <li>
       <button
         type="button"
@@ -145,7 +146,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
     <header
       ref={headerRef}
       className="sticky top-0 z-40"
-      onMouseLeave={() => (panel === "departments" || panel === "collections") && show(null)}
+      onMouseLeave={() => (panel === "silver" || panel === "departments" || panel === "collections") && show(null)}
     >
       <a
         href="#main"
@@ -165,7 +166,8 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
           KENCRAFT <span className="text-[9px] font-normal tracking-normal text-white/50">inc.</span>
         </Link>
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden items-center gap-7 xl:flex">
+          {!buyer && trigger("silver", "Silver jewelry", pathname.startsWith("/silver"))}
           {!buyer && trigger("departments", "Departments", inDepartments)}
           {!buyer && trigger("collections", "Collections", inCollections)}
           {links.map((l) => (
@@ -195,7 +197,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
           {buyer ? (
             <>
-              <Link href="/" className="hidden text-white/75 hover:text-white lg:block">
+              <Link href="/" className="hidden text-white/75 hover:text-white xl:block">
                 Sign out
               </Link>
               <Link href="/cart" className="flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 font-medium">
@@ -208,7 +210,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
               </Link>
             </>
           ) : (
-            <div className="hidden items-center gap-4 lg:flex">
+            <div className="hidden items-center gap-4 xl:flex">
               <Link href="/sign-in" className={linkCls(pathname === "/sign-in")}>
                 Sign in
               </Link>
@@ -224,7 +226,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
             aria-expanded={panel === "mobile"}
             aria-controls="mobile-menu"
             onClick={() => show(panel === "mobile" ? null : "mobile")}
-            className="grid size-8 place-items-center lg:hidden"
+            className="grid size-8 place-items-center xl:hidden"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {panel === "mobile" ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 8h16M4 16h16" />}
@@ -234,8 +236,31 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
       </nav>
 
       {/* Desktop mega menus */}
+      {panel === "silver" && (
+        <div id="menu-silver" className="absolute inset-x-0 top-full hidden max-h-[calc(100svh-4.75rem)] overflow-y-auto border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
+          <div className="mx-auto grid max-w-7xl grid-cols-6 gap-6 px-6 py-8">
+            {silverGroups.map((g) => (
+              <div key={g.slug}>
+                <Link href={`/silver/${g.slug}`} onClick={() => show(null)} className="text-sm font-semibold hover:text-accent">
+                  {g.name}
+                </Link>
+                <ul className="mt-3 space-y-2 text-xs text-white/65">
+                  {g.items.map((i) => (
+                    <li key={i.slug}>
+                      <Link href={`/silver/${i.slug}`} onClick={() => show(null)} className="hover:text-white">
+                        {i.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {panel === "departments" && (
-        <div id="menu-departments" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur lg:block">
+        <div id="menu-departments" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
           <div className="mx-auto grid max-w-6xl grid-cols-4 gap-8 px-6 py-8">
             {topDepartments.map((d) => (
               <div key={d.slug}>
@@ -271,7 +296,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
       )}
 
       {panel === "collections" && (
-        <div id="menu-collections" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur lg:block">
+        <div id="menu-collections" className="absolute inset-x-0 top-full hidden border-t border-white/10 bg-black/95 text-white backdrop-blur xl:block">
           <div className="mx-auto grid max-w-6xl grid-cols-3 gap-4 px-6 py-8">
             {collections.map((c) => {
               const photo = collectionPhoto(c.name);
@@ -327,7 +352,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
       {/* Mobile menu */}
       {panel === "mobile" && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100svh-4.75rem)] overflow-y-auto bg-black px-6 pb-12 pt-4 text-white lg:hidden">
+        <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100svh-4.75rem)] overflow-y-auto bg-black px-6 pb-12 pt-4 text-white xl:hidden">
           <form action="/search" role="search" className="flex items-center gap-2 rounded-2xl bg-white/10 p-1.5">
             <label htmlFor="mobile-q" className="sr-only">
               Search by style name or SKU
@@ -345,6 +370,26 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
           <ul className="mt-4 divide-y divide-white/10 text-lg font-medium">
             {!buyer && (
               <>
+                <li>
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between py-4">
+                      Silver jewelry
+                      <span aria-hidden="true" className="text-white/50 transition group-open:rotate-45">+</span>
+                    </summary>
+                    <ul className="space-y-3 pb-4 pl-3 text-base font-normal text-white/75">
+                      {silverGroups.map((g) => (
+                        <li key={g.slug}>
+                          <Link href={`/silver/${g.slug}`} className="text-white">{g.name}</Link>
+                          <ul className="mt-2 space-y-2 pl-4 text-sm">
+                            {g.items.map((i) => (
+                              <li key={i.slug}><Link href={`/silver/${i.slug}`}>{i.name}</Link></li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
                 <li>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between py-4">

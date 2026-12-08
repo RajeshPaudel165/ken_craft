@@ -19,24 +19,29 @@ export function ProductGallery({
   collection,
   alt,
   count = 3,
+  images,
 }: {
   kind: ArtKind;
   seed: string;
   collection?: string;
   alt: string;
   count?: number;
+  images?: string[];
 }) {
-  const shown = angles.slice(0, count);
+  // Real photos are shown as they are, one thumbnail each.
+  const shown = images?.length
+    ? images.map((src, i) => ({ label: `Photo ${i + 1}`, transform: "scale(1)", src }))
+    : angles.slice(0, count).map((a) => ({ ...a, src: undefined }));
   const [active, setActive] = useState(0);
 
   return (
     <div>
       <div className="relative aspect-square overflow-hidden rounded-3xl bg-surface">
         <div className="absolute inset-0 transition-transform duration-500" style={{ transform: shown[active].transform }}>
-          <PhotoFill kind={kind} seed={seed} collection={collection} alt={alt} sizes="(min-width: 1024px) 45vw, 100vw" />
+          <PhotoFill src={shown[active].src} kind={kind} seed={seed} collection={collection} alt={alt} sizes="(min-width: 1024px) 45vw, 100vw" />
         </div>
       </div>
-      <ul className="mt-3 flex gap-3" aria-label="Photo angles">
+      <ul className="mt-3 flex flex-wrap gap-3" aria-label="Photo angles">
         {shown.map((a, i) => (
           <li key={a.label}>
             <button
@@ -48,7 +53,7 @@ export function ProductGallery({
               }`}
             >
               <div className="absolute inset-0" style={{ transform: a.transform }}>
-                <PhotoFill kind={kind} seed={seed} collection={collection} sizes="80px" />
+                <PhotoFill src={a.src} kind={kind} seed={seed} collection={collection} sizes="80px" />
               </div>
             </button>
           </li>

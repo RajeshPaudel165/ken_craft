@@ -1,6 +1,7 @@
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle } from "@/components/ui";
-import { newArrivalProducts, toView } from "@/lib/mock";
+import { newArrivalProducts } from "@/lib/catalog";
+import { toView } from "@/lib/mock";
 
 export const metadata = { title: "New arrivals | KenCraft" };
 

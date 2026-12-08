@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container, PageTitle } from "@/components/ui";
-import { collections, productsInCollection } from "@/lib/mock";
+import { productsInCollection } from "@/lib/catalog";
+import { collections } from "@/lib/taxonomy";
 
 export const metadata = { title: "Collections | KenCraft" };
 

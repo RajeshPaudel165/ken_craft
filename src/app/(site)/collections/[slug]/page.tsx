@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { Container, PageTitle } from "@/components/ui";
-import { collections, findCollection, productsInCollection, toView } from "@/lib/mock";
+import { productsInCollection } from "@/lib/catalog";
+import { collections, findCollection, toView } from "@/lib/mock";
 
 type Params = { slug: string };
 

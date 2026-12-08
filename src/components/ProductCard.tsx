@@ -26,6 +26,7 @@ export function ProductCard({ p, href }: { p: ProductView; href: string }) {
           </span>
         )}
         <PhotoFill
+          src={p.image}
           kind={p.art}
           seed={p.style}
           collection={p.collections[0]}

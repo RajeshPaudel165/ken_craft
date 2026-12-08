@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { SearchResults } from "@/components/SearchResults";
 import { Container, PageTitle } from "@/components/ui";
-import { products, toView } from "@/lib/mock";
+import { products } from "@/lib/catalog";
+import { toView } from "@/lib/mock";
 
 export const metadata = { title: "Catalog | KenCraft" };
 
