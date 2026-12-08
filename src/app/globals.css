@@ -40,10 +40,48 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal],
   [data-split],
+  [data-chars],
   [data-stagger] > *,
   [data-hero-in] > * {
     opacity: 0;
   }
+  [data-clip] {
+    clip-path: inset(100% 0% 0% 0%);
+  }
+}
+
+/* First-visit curtain: if scripts never run, it hides itself after a few seconds. */
+@keyframes preloader-failsafe {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+[data-preloader] {
+  animation: preloader-failsafe 0.01s 6s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-preloader] {
+    display: none;
+  }
+}
+
+/* Keep the scrollbar's width reserved so the page is the same width while the intro
+   curtain locks scrolling (pinned sections are measured against it). */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Lenis smooth scrolling */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 /* Photo marquee: the track holds each row twice and slides by half its width. */

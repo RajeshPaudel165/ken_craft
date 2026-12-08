@@ -1,8 +1,10 @@
+import { requireSection } from "@/lib/auth/guard";
 import { auditEntries } from "@/lib/mock";
 
 export const metadata = { title: "Audit log | KenCraft staff" };
 
-export default function AuditLogPage() {
+export default async function AuditLogPage() {
+  await requireSection("audit");
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Audit log</h1>

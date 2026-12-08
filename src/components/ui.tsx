@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const btnPrimary =
-  "inline-flex items-center justify-center rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#0058b0] disabled:opacity-50";
+  "relative inline-flex items-center justify-center overflow-hidden rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#0058b0] disabled:opacity-50 before:pointer-events-none before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/30 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full";
 export const btnDark =
   "inline-flex items-center justify-center rounded-full bg-black px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#2b2b2d]";
 export const btnGhost =

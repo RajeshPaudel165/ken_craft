@@ -4,8 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { collectionTiles, company } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
+
+gsap.registerPlugin(ScrollTrigger);
 
 type Panel = "departments" | "collections" | "mobile" | "search";
 type NavItem = { label: string; href: string; noActive?: boolean };
@@ -51,6 +55,40 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
   const panel = ui.path === pathname ? ui.panel : null;
   const show = (p: Panel | null) => setUi({ panel: p, path: pathname });
   const searchInput = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<Panel | null>(null);
+
+  useEffect(() => {
+    panelRef.current = panel;
+  }, [panel]);
+
+  // The bar slides away as you scroll down and returns the moment you scroll up.
+  // It stays put while a menu or the search field is open.
+  useEffect(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      let hidden = false;
+      const move = (hide: boolean) => {
+        if (hidden === hide) return;
+        hidden = hide;
+        gsap.to(headerRef.current, { yPercent: hide ? -100 : 0, duration: 0.45, ease: "power3.out", overwrite: true });
+      };
+      const st = ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (self) => {
+          if (panelRef.current) return move(false);
+          if (self.scroll() <= 160 || self.direction === -1) return move(false);
+          move(true);
+        },
+      });
+      return () => {
+        st.kill();
+        gsap.set(headerRef.current, { clearProps: "transform" });
+      };
+    });
+    return () => mm.revert();
+  }, []);
 
   useEffect(() => {
     if (!panel) return;
@@ -105,6 +143,7 @@ export function SiteHeader({ buyer = false, cartCount = 0 }: { buyer?: boolean; 
 
   return (
     <header
+      ref={headerRef}
       className="sticky top-0 z-40"
       onMouseLeave={() => (panel === "departments" || panel === "collections") && show(null)}
     >

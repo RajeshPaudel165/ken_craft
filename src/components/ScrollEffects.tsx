@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { introWait } from "@/lib/intro";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,13 +13,19 @@ gsap.registerPlugin(ScrollTrigger);
 //   data-reveal    fades up when scrolled into view
 //   data-stagger   children rise in with a stagger when the group scrolls into view
 //   data-split     headline whose words rise out of a mask when scrolled into view
+//   data-chars     like data-split but letter by letter (big wordmarks)
+//   data-clip      image box that wipes open (clip-path) with a slow zoom settle
 //   data-parallax  image drifts slower than the page
 //   data-spin      rotates as it scrolls past
 //   data-float     bobs gently forever
 //   data-magnetic  gently follows the pointer while hovered
 //   data-tilt      tilts in 3D toward the pointer while hovered
-// Starting opacity is set in globals.css (motion-safe only), so nothing flashes before this runs.
+// Starting states are set in globals.css (motion-safe only), so nothing flashes before this runs.
 // Mounted from each route group's template.tsx so it re-runs on every navigation.
+// Also runs Lenis smooth scrolling, wired into ScrollTrigger.
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 export function ScrollEffects() {
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -25,12 +33,27 @@ export function ScrollEffects() {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const all = <T extends HTMLElement>(selector: string) => gsap.utils.toArray<T>(selector);
       const undo: Array<() => void> = [];
+      const wait = introWait();
+
+      // Smooth, inertial scrolling for mouse wheels; touch keeps native scrolling.
+      const lenis = new Lenis({
+        duration: 1.15,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      });
+      lenis.on("scroll", ScrollTrigger.update);
+      const tick = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      undo.push(() => {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+      });
 
       all("[data-hero-in]").forEach((group) => {
         gsap.fromTo(
           group.children,
           { opacity: 0, y: 36, filter: "blur(8px)" },
-          { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.1, ease: "expo.out", stagger: 0.12, delay: 0.1 },
+          { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.1, ease: "expo.out", stagger: 0.12, delay: 0.1 + wait },
         );
       });
 
@@ -64,29 +87,40 @@ export function ScrollEffects() {
         );
       });
 
-      // Headlines: each word rises out of its own mask. Original markup is restored on cleanup.
-      all("[data-split]").forEach((el) => {
+      // Wipe open from the bottom while the photo inside settles from a zoom.
+      all("[data-clip]").forEach((el) => {
+        const img = el.querySelector("img");
+        const trigger = { trigger: el, start: "top 90%", once: true } as const;
+        gsap.fromTo(
+          el,
+          { clipPath: "inset(100% 0% 0% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.3, ease: "expo.out", scrollTrigger: trigger },
+        );
+        if (img) {
+          gsap.fromTo(img, { scale: 1.35 }, { scale: 1, duration: 1.8, ease: "expo.out", scrollTrigger: trigger });
+        }
+      });
+
+      // Headlines: each word (or letter) rises out of its own mask. Original markup is restored on cleanup.
+      const splitText = (el: HTMLElement, by: "word" | "char", stagger: number, start: string) => {
         const original = el.innerHTML;
         const text = el.textContent ?? "";
-        const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const pieces = by === "word" ? text.split(" ") : [...text];
+        const mask = "display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:0.14em;margin-bottom:-0.14em;line-height:1";
         el.setAttribute("aria-label", text);
-        el.innerHTML = text
-          .split(" ")
-          .map(
-            (w) =>
-              `<span aria-hidden="true" style="display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:0.14em;margin-bottom:-0.14em"><span data-w style="display:inline-block">${escape(w)}</span></span>`,
-          )
-          .join(" ");
+        el.innerHTML = pieces
+          .map((p) => `<span aria-hidden="true" style="${mask}"><span data-w style="display:inline-block">${escapeHtml(p)}</span></span>`)
+          .join(by === "word" ? " " : "");
         el.style.opacity = "1";
         gsap.fromTo(
           el.querySelectorAll("[data-w]"),
           { yPercent: 115 },
           {
             yPercent: 0,
-            duration: 1.1,
+            duration: by === "word" ? 1.1 : 1.3,
             ease: "expo.out",
-            stagger: 0.07,
-            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+            stagger,
+            scrollTrigger: { trigger: el, start, once: true },
           },
         );
         undo.push(() => {
@@ -94,7 +128,9 @@ export function ScrollEffects() {
           el.removeAttribute("aria-label");
           el.style.opacity = "";
         });
-      });
+      };
+      all("[data-split]").forEach((el) => splitText(el, "word", 0.07, "top 88%"));
+      all("[data-chars]").forEach((el) => splitText(el, "char", 0.05, "top 96%"));
 
       all("[data-parallax]").forEach((img) => {
         gsap.fromTo(

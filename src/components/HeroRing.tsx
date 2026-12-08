@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { introWait } from "@/lib/intro";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,14 +34,15 @@ export function HeroRing() {
       gsap.set(glow.current, { opacity: 0, scale: 0.6 });
       gsap.set(sparkles, { opacity: 0, scale: 0 });
 
-      const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+      // Wait for the first-visit curtain (if one is about to play) so the entrance is seen.
+      const intro = gsap.timeline({ defaults: { ease: "expo.out" }, delay: introWait() });
       intro
         .to(glow.current, { opacity: 1, scale: 1, duration: 2.4 }, 0)
         .to(ring.current, { opacity: 1, scale: 1, y: 0, rotate: 0, filter: "blur(0px)", duration: 2 }, 0.15)
         .to(sparkles, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(3)", stagger: 0.18 }, 1.1);
 
       // Idle: soft glow pulse and twinkling glints.
-      gsap.to(glow.current, { opacity: 0.7, scale: 1.08, duration: 3.4, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.4 });
+      gsap.to(glow.current, { opacity: 0.7, scale: 1.08, duration: 3.4, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.4 + introWait() });
       sparkles.forEach((el, i) => {
         gsap.to(el, {
           scale: 0.35,
@@ -49,7 +51,7 @@ export function HeroRing() {
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
-          delay: 2 + i * 0.4,
+          delay: 2 + i * 0.4 + introWait(),
         });
       });
 

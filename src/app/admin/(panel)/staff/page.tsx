@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import { inputCls } from "@/components/ui";
 import { staffMembers } from "@/lib/mock";
 
@@ -5,7 +6,8 @@ export const metadata = { title: "Staff | KenCraft staff" };
 
 const roles = ["manager", "account", "catalog", "order"];
 
-export default function StaffPage() {
+export default async function StaffPage() {
+  await requireSection("staff");
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Staff</h1>

@@ -2,17 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOutAction } from "@/app/admin/actions";
 
-const items = [
-  { label: "Dashboard", href: "/admin", roles: "all" },
-  { label: "Accounts", href: "/admin/accounts", roles: "account" },
-  { label: "Catalog", href: "/admin/catalog", roles: "catalog" },
-  { label: "Orders", href: "/admin/orders", roles: "order" },
-  { label: "Staff", href: "/admin/staff", roles: "manager" },
-  { label: "Audit log", href: "/admin/audit-log", roles: "manager" },
-] as const;
+type Item = { label: string; href: string };
 
-export function AdminNav() {
+export function AdminNav({ items }: { items: Item[] }) {
   const path = usePathname();
   return (
     <nav aria-label="Admin" className="space-y-1 text-sm">
@@ -23,13 +17,34 @@ export function AdminNav() {
             key={i.href}
             href={i.href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center justify-between rounded-xl px-3 py-2 ${active ? "bg-white text-black" : "text-white/70 hover:bg-white/10"}`}
+            className={`block rounded-xl px-3 py-2 ${active ? "bg-white text-black" : "text-white/70 hover:bg-white/10"}`}
           >
             {i.label}
-            <span className="text-[9px] uppercase opacity-50">{i.roles}</span>
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+// Phone layout: a top bar with a dropdown. Keyed by path so it closes after you pick a page.
+export function AdminMobileMenu({ items, name, role }: { items: Item[]; name: string; role: string }) {
+  const path = usePathname();
+  return (
+    <details key={path} className="relative">
+      <summary className="cursor-pointer list-none rounded-full border border-white/25 px-4 py-1.5 text-xs">Menu</summary>
+      <div className="absolute right-0 top-full mt-2 w-64 space-y-3 rounded-2xl bg-black p-4 shadow-2xl ring-1 ring-white/15">
+        <p className="px-3 text-xs text-white/60">
+          {name} · {role}
+        </p>
+        <AdminNav items={items} />
+        <div className="space-y-1 border-t border-white/10 pt-3 text-xs">
+          <Link href="/" className="block rounded-xl px-3 py-2 text-white/70 hover:bg-white/10">View site ↗</Link>
+          <form action={signOutAction}>
+            <button className="block w-full rounded-xl px-3 py-2 text-left text-white/70 hover:bg-white/10">Sign out</button>
+          </form>
+        </div>
+      </div>
+    </details>
   );
 }

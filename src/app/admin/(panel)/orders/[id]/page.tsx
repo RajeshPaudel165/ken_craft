@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/PrintButton";
@@ -11,6 +12,7 @@ export function generateStaticParams(): Params[] {
 }
 
 export default async function AdminOrderPage({ params }: { params: Promise<Params> }) {
+  await requireSection("orders");
   const { id } = await params;
   const o = buyerOrders.find((x) => x.id === id);
   if (!o) notFound();

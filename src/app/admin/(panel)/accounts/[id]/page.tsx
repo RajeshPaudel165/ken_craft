@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReviewControls } from "@/components/ReviewControls";
@@ -10,6 +11,7 @@ export function generateStaticParams(): Params[] {
 }
 
 export default async function AccountReviewPage({ params }: { params: Promise<Params> }) {
+  await requireSection("accounts");
   const { id } = await params;
   const a = applications.find((x) => x.id === id);
   if (!a) notFound();

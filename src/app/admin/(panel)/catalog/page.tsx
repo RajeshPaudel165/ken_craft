@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { Thumb } from "@/components/Thumb";
 import { btnDark, btnGhost, StatusBadge } from "@/components/ui";
@@ -5,7 +6,8 @@ import { findDepartment, products } from "@/lib/mock";
 
 export const metadata = { title: "Catalog | KenCraft staff" };
 
-export default function AdminCatalogPage() {
+export default async function AdminCatalogPage() {
+  await requireSection("catalog");
   return (
     <div>
       <div className="flex items-center justify-between">

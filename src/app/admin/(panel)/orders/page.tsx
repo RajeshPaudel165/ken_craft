@@ -1,10 +1,12 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { money, StatusBadge } from "@/components/ui";
 import { buyerOrders, demoBuyer, orderTotal } from "@/lib/mock";
 
 export const metadata = { title: "Orders | KenCraft staff" };
 
-export default function AdminOrdersPage() {
+export default async function AdminOrdersPage() {
+  await requireSection("orders");
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Orders</h1>

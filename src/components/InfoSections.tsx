@@ -100,7 +100,7 @@ export function SiteFooter() {
   const col = "space-y-2 text-xs text-muted";
   const head = "mb-3 text-xs font-semibold";
   return (
-    <footer className="border-t border-hairline bg-surface px-6 py-14">
+    <footer className="overflow-hidden border-t border-hairline bg-surface px-6 pt-14">
       <div data-stagger className="mx-auto grid max-w-6xl gap-10 md:grid-cols-4">
         <div>
           <p className="text-sm font-bold tracking-[0.25em]">KENCRAFT</p>
@@ -142,7 +142,19 @@ export function SiteFooter() {
       </div>
       <p className="mx-auto mt-10 flex max-w-6xl justify-between text-[11px] text-muted">
         <span>© {company.legalName}, a New York jewelry wholesaler since {company.since}.</span>
-        <span>Wholesale only. Prices shown to approved accounts.</span>
+        <span>
+          Wholesale only. Prices shown to approved accounts. ·{" "}
+          <Link href="/admin/sign-in" className="underline decoration-dotted underline-offset-2 hover:text-foreground">
+            Staff login
+          </Link>
+        </span>
+      </p>
+      <p
+        data-chars
+        aria-hidden="true"
+        className="mt-10 select-none text-center text-[17vw] font-black leading-[0.82] tracking-tighter text-black/[0.07]"
+      >
+        KENCRAFT
       </p>
     </footer>
   );

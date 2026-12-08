@@ -16,7 +16,7 @@ export function NewArrivals() {
       <ul data-stagger className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         {newArrivals.map((p, i) => (
           <li key={i} data-tilt className="rounded-3xl border border-hairline p-3 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-            <div className={`${p.tint} relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl`}>
+            <div data-clip className={`${p.tint} relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl`}>
               <span className="absolute left-3 top-3 z-10 rounded-full bg-[#c4401d] px-2 py-0.5 text-[9px] font-bold text-white">
                 NEW
               </span>

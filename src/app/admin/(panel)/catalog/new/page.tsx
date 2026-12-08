@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { DemoForm } from "@/components/DemoForm";
 import { btnGhost, btnPrimary, Field, inputCls } from "@/components/ui";
@@ -5,7 +6,8 @@ import { collections, departments } from "@/lib/mock";
 
 export const metadata = { title: "New product | KenCraft staff" };
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
+  await requireSection("catalog");
   return (
     <div className="max-w-3xl">
       <Link href="/admin/catalog" className="text-xs text-accent">‹ Catalog</Link>

@@ -1,3 +1,4 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { btnPrimary, inputCls } from "@/components/ui";
 
@@ -5,7 +6,8 @@ export const metadata = { title: "Import Excel | KenCraft staff" };
 
 const columns = ["style_number", "name", "department", "collections", "new_arrival", "sku", "size", "stone", "finish", "wholesale_price"];
 
-export default function ImportPage() {
+export default async function ImportPage() {
+  await requireSection("catalog");
   return (
     <div className="max-w-3xl">
       <Link href="/admin/catalog" className="text-xs text-accent">‹ Catalog</Link>

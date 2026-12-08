@@ -1,10 +1,12 @@
+import { requireSection } from "@/lib/auth/guard";
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui";
 import { applications } from "@/lib/mock";
 
 export const metadata = { title: "Accounts | KenCraft staff" };
 
-export default function AccountsPage() {
+export default async function AccountsPage() {
+  await requireSection("accounts");
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Accounts</h1>
