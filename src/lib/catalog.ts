@@ -19,7 +19,14 @@ export const sampleProducts = (): Product[] =>
 async function published(): Promise<Product[]> {
   if (!process.env.DATABASE_URL) return [];
   const { readProducts } = await import("./products-db");
-  return readProducts({ publishedOnly: true });
+  try {
+    return await readProducts({ publishedOnly: true });
+  } catch (error) {
+    // A build must not depend on the database being ready. Running pages still report the fault.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
+    console.warn("The database could not be read, so this build has no staff products. Check DATABASE_URL and run db:migrate.");
+    return [];
+  }
 }
 
 function withSamples(own: Product[]): Product[] {
