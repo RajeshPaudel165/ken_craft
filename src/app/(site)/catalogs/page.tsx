@@ -24,7 +24,7 @@ export default function CatalogsPage() {
           ))}
         </ul>
         <p className="mt-8 text-sm text-muted">
-          Want prices? <Link href="/apply" className={`${btnPrimary} ml-2`}>Apply for wholesale</Link>
+          Want prices? <Link href="/sign-up" className={`${btnPrimary} ml-2`}>Apply for wholesale</Link>
         </p>
       </Container>
     </>
