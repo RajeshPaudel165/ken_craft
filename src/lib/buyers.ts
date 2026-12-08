@@ -144,6 +144,11 @@ export async function findBuyer(userId: string) {
       userId: buyerUser.id,
       accountId: buyerAccount.id,
       passwordChangedAt: buyerUser.passwordChangedAt,
+      notifyShipping: buyerUser.notifyShipping,
+      defaultTerm: buyerUser.defaultTerm,
+      phone: buyerAccount.phone,
+      taxId: buyerAccount.taxId,
+      mailingList: buyerAccount.mailingList,
       name: buyerUser.name,
       email: buyerUser.email,
       company: buyerAccount.companyName,
@@ -159,4 +164,19 @@ export async function findBuyer(userId: string) {
     .leftJoin(address, and(eq(address.buyerAccountId, buyerAccount.id), eq(address.isDefault, true)))
     .where(eq(buyerUser.id, userId));
   return row && { ...row, terms: row.terms.map((t) => paymentTerms[t]) };
+}
+
+export async function saveSettings(
+  who: { userId: string; accountId: string },
+  s: { name: string; phone: string; notifyShipping: boolean; mailingList: boolean; defaultTerm: Term | null },
+) {
+  const { db, buyerAccount, buyerUser } = await database();
+  await db.update(buyerUser).set({ name: s.name, notifyShipping: s.notifyShipping, defaultTerm: s.defaultTerm }).where(eq(buyerUser.id, who.userId));
+  await db.update(buyerAccount).set({ phone: s.phone, mailingList: s.mailingList }).where(eq(buyerAccount.id, who.accountId));
+}
+
+// Every session started up to now stops counting.
+export async function endSessions(userId: string) {
+  const { db, buyerUser } = await database();
+  await db.update(buyerUser).set({ passwordChangedAt: new Date(Date.now() + 1000) }).where(eq(buyerUser.id, userId));
 }

@@ -133,6 +133,8 @@ export function StatusBadge({ status }: { status: string }) {
     Submitted: "bg-[#fff4d6] text-[#7a5a00]",
     Shipped: "bg-[#dff5e3] text-[#17622b]",
     Cancelled: "bg-[#fde4e1] text-[#9b2c1f]",
+    "Order placed": "bg-[#fff4d6] text-[#7a5a00]",
+    "Being prepared": "bg-[#e3eefb] text-[#0b4f9c]",
     draft: "bg-surface text-muted",
     sample: "bg-[#e3eefb] text-[#0b4f9c]",
     published: "bg-[#dff5e3] text-[#17622b]",

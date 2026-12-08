@@ -43,6 +43,13 @@
       "when": 1796718348052,
       "tag": "0005_colorful_zuras",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796719759520,
+      "tag": "0006_outgoing_ultimo",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,9 @@ export default async function AccountLayout({ children }: LayoutProps<"/">) {
   const buyer = await requireBuyer();
   return (
     <>
-      <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Account" }]} eyebrow={buyer.company} title="Your account." />
+      <div className="print:hidden">
+        <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Account" }]} eyebrow={buyer.company} title="Your account." />
+      </div>
       <Container>
         <AccountTabs />
         {children}

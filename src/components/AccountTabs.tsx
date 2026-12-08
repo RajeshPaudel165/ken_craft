@@ -6,14 +6,16 @@ import { usePathname } from "next/navigation";
 const tabs = [
   { label: "Overview", href: "/account" },
   { label: "Orders", href: "/account/orders" },
+  { label: "Saved items", href: "/account/saved" },
   { label: "Addresses", href: "/account/addresses" },
+  { label: "Settings", href: "/account/settings" },
   { label: "Password", href: "/account/password" },
 ] as const;
 
 export function AccountTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Account sections" className="mb-8 flex flex-wrap gap-2 text-sm">
+    <nav aria-label="Account sections" className="mb-8 flex flex-wrap gap-2 text-sm print:hidden">
       {tabs.map((t) => {
         const on = t.href === "/account" ? pathname === t.href : pathname.startsWith(t.href);
         return (

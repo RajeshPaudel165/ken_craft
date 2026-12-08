@@ -144,3 +144,13 @@ html.lenis body {
 html[data-buyer] [data-guest] {
   display: none !important;
 }
+
+/* Scroll animations must never leave anything invisible on paper. */
+@media print {
+  [data-reveal],
+  [data-hero-in] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

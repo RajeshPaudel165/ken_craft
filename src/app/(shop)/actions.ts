@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { BUYER_COOKIE, BUYER_HOURS, signBuyer } from "@/lib/auth/session";
@@ -9,9 +10,14 @@ import { hashPassword, passwordMatches } from "@/lib/auth/staff";
 import { requireBuyer } from "@/lib/buyer-auth";
 import { passwordHashOf, setPassword } from "@/lib/buyer-passwords";
 import { tooMany } from "@/lib/throttle";
-import { setCartCookie } from "@/lib/buyer-cookie";
+import { CART_COOKIE, setCartCookie } from "@/lib/buyer-cookie";
+import { endSessions, paymentTerms, saveSettings } from "@/lib/buyers";
+import { skuLookup } from "@/lib/catalog";
+import { parseSkuList } from "@/lib/customer";
+import { setSaved } from "@/lib/favorites";
+import { addMessage } from "@/lib/messages";
 import { sendOrderPlaced } from "@/lib/order-emails";
-import { addAddress, addToCart, findOrder, getCart, makeDefaultAddress, placeOrder, removeAddress, setCartQty, updateAddress } from "@/lib/orders";
+import { addAddress, addToCart, cancelOwnOrder, clearCart, findOrder, getCart, makeDefaultAddress, placeOrder, removeAddress, setCartQty, updateAddress } from "@/lib/orders";
 
 // Server actions can be called directly, so every one requires an approved customer
 // and only ever touches that customer's own cart, orders and addresses.
@@ -130,4 +136,90 @@ export async function changePasswordAction(formData: FormData): Promise<{ ok?: b
     });
   }
   return { ok: true, message: "Password changed. Other devices have been signed out." };
+}
+
+type Answer = { ok?: boolean; message?: string };
+
+const orderNo = z.coerce.number().int().positive();
+
+export async function cancelMyOrderAction(formData: FormData) {
+  const buyer = await requireBuyer();
+  const number = orderNo.safeParse(formData.get("number"));
+  if (!number.success || formData.get("sure") !== "on") return;
+  if (await cancelOwnOrder(number.data, buyer.accountId)) {
+    // So staff hear about it without watching the order list.
+    await addMessage({ kind: "contact", name: buyer.company, email: buyer.email, body: `Cancelled order #${number.data}.` });
+  }
+  refresh();
+}
+
+export async function orderQuestionAction(formData: FormData): Promise<Answer> {
+  const buyer = await requireBuyer();
+  const parsed = z.object({ number: orderNo, message: z.string().trim().min(1).max(2000) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { message: "Write your question first." };
+  const order = await findOrder(String(parsed.data.number), buyer.accountId);
+  if (!order) return { message: "That order was not found." };
+  if (await tooMany(`order-question|${buyer.userId}`)) return { message: "Too many messages. Try again in 15 minutes." };
+  const sent = await addMessage({ kind: "contact", name: buyer.company, email: buyer.email, body: `About order #${order.number}: ${parsed.data.message}` });
+  return sent ? { ok: true, message: "Sent. Our team will contact you." } : { message: "Could not send. Please call us." };
+}
+
+export async function quickOrderAction(formData: FormData): Promise<Answer> {
+  const buyer = await requireBuyer();
+  const { items, bad } = parseSkuList(String(formData.get("list") ?? "").slice(0, 5000));
+  const find = await skuLookup();
+  const known = items.flatMap((i) => {
+    const sku = find(i.sku) ? i.sku : i.sku.toUpperCase();
+    if (find(sku)) return [{ sku, qty: i.qty }];
+    bad.push(i.sku);
+    return [];
+  });
+  if (known.length) await addToCart(buyer.userId, known);
+  await syncCount(buyer.userId);
+  refresh();
+  const missed = bad.length ? ` Not found: ${bad.join(", ")}.` : "";
+  if (!known.length) return { message: `Nothing was added.${missed}` };
+  return { ok: true, message: `Added ${known.length} ${known.length === 1 ? "item" : "items"}.${missed}` };
+}
+
+export async function clearCartAction(formData: FormData) {
+  const buyer = await requireBuyer();
+  if (formData.get("sure") === "on") await clearCart(buyer.userId);
+  await syncCount(buyer.userId);
+  refresh();
+}
+
+export async function setSavedAction(style: unknown, saved: unknown) {
+  const buyer = await requireBuyer();
+  const parsed = z.object({ style: z.string().min(1).max(40), saved: z.boolean() }).safeParse({ style, saved });
+  if (parsed.success) await setSaved(buyer.userId, parsed.data.style, parsed.data.saved);
+  refresh();
+}
+
+export async function saveSettingsAction(formData: FormData): Promise<Answer> {
+  const buyer = await requireBuyer();
+  const parsed = z
+    .object({
+      name: z.string().trim().min(2, "Enter your name.").max(120),
+      phone: z.string().trim().min(5, "Enter a phone number.").max(40),
+      defaultTerm: z.enum(["net30", "net45", "cod", ""]),
+      notifyShipping: z.string().optional(),
+      mailingList: z.string().optional(),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { message: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const term = d.defaultTerm && buyer.terms.includes(paymentTerms[d.defaultTerm]) ? d.defaultTerm : null;
+  await saveSettings(buyer, { name: d.name, phone: d.phone, defaultTerm: term, notifyShipping: d.notifyShipping === "on", mailingList: d.mailingList === "on" });
+  refresh();
+  return { ok: true, message: "Settings saved." };
+}
+
+export async function signOutEverywhereAction() {
+  const buyer = await requireBuyer();
+  await endSessions(buyer.userId);
+  const jar = await cookies();
+  jar.delete(BUYER_COOKIE);
+  jar.delete(CART_COOKIE);
+  redirect("/sign-in");
 }

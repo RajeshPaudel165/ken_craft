@@ -14,6 +14,7 @@ export function ActionForm({
   className = "space-y-4",
   buttonClass = btnPrimary,
   replaceOnSuccess = false,
+  keep = false,
   prepare,
 }: {
   action: (data: FormData) => Promise<Result>;
@@ -22,6 +23,7 @@ export function ActionForm({
   className?: string;
   buttonClass?: string;
   replaceOnSuccess?: boolean; // show only the answer once it works
+  keep?: boolean; // for settings: leave the values in place after saving
   prepare?: (data: FormData) => void;
 }) {
   const [result, setResult] = useState<Result>({});
@@ -36,7 +38,7 @@ export function ActionForm({
       try {
         const answer = await action(data);
         setResult(answer);
-        if (answer.ok) form.reset();
+        if (answer.ok && !keep) form.reset();
       } catch {
         setResult({ message: "Something went wrong. Please try again." });
       }

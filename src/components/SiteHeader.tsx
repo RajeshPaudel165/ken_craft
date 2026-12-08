@@ -154,7 +154,7 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40"
+      className="sticky top-0 z-40 print:hidden"
       onMouseLeave={() => (panel === "silver" || panel === "departments" || panel === "collections") && show(null)}
     >
       <a

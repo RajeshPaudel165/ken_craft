@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cancelMyOrderAction, orderQuestionAction } from "@/app/(shop)/actions";
+import { ActionForm } from "@/components/ActionForm";
+import { PrintCopyButton } from "@/components/PrintCopyButton";
 import { ReorderButton } from "@/components/ReorderButton";
 import { Thumb } from "@/components/Thumb";
-import { money, StatusBadge } from "@/components/ui";
+import { btnGhost, inputCls, money, StatusBadge } from "@/components/ui";
 import { requireBuyer } from "@/lib/buyer-auth";
 import { skuLookup } from "@/lib/catalog";
+import { canCancel, customerStatus, trackingUrl } from "@/lib/customer";
 import { findOrder } from "@/lib/orders";
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,25 +19,28 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!order) notFound();
   const a = order.shipTo;
   const find = await skuLookup();
+  const shown = customerStatus(order.status);
+  const courier = trackingUrl(order.carrier, order.carrierTracking);
   const steps = [
     { label: "Order placed", note: order.date, done: true },
-    { label: "Being prepared", note: "", done: order.status === "Printed" || order.status === "Shipped" },
+    { label: "Being prepared", note: "", done: shown === "Being prepared" || shown === "Shipped" },
     { label: "Shipped", note: order.shippedOn ?? "", done: order.status === "Shipped" },
   ];
 
   return (
     <div>
-      <Link href="/account/orders" className="text-xs text-accent">‹ All orders</Link>
+      <Link href="/account/orders" className="text-xs text-accent print:hidden">‹ All orders</Link>
       <div className="mt-3 flex items-center gap-3">
         <h2 className="text-2xl font-bold">Order #{order.number}</h2>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={shown} />
       </div>
       <p className="mt-1 text-xs text-muted">
         Placed {order.date} · {order.term}{order.poNumber && ` · PO ${order.poNumber}`}
       </p>
 
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
         <ReorderButton number={order.number} />
+        <PrintCopyButton />
       </div>
 
       {order.status === "Cancelled" ? (
@@ -41,7 +48,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       ) : (
       <section aria-label="Tracking" className="mt-6 rounded-3xl bg-surface p-7">
         <p className="text-sm">Tracking ID <span className="font-mono font-semibold">{order.trackingId}</span></p>
-        {order.carrierTracking && <p className="mt-1 text-sm">{order.carrier} tracking number <span className="font-mono">{order.carrierTracking}</span></p>}
+        {order.carrierTracking && (
+          <p className="mt-1 text-sm">
+            {order.carrier} tracking number <span className="font-mono">{order.carrierTracking}</span>
+            {courier && (
+              <a href={courier} target="_blank" rel="noreferrer" className="ml-3 text-accent print:hidden">Track with {order.carrier} ↗</a>
+            )}
+          </p>
+        )}
         <ol className="mt-5 grid gap-3 sm:grid-cols-3">
           {steps.map((s) => (
             <li key={s.label} className={`border-t-4 pt-2 text-sm ${s.done ? "border-accent" : "border-hairline text-muted"}`}>
@@ -81,6 +95,35 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <p className="mt-4 text-[11px] text-muted">Prices on this page are the prices at the time you ordered.</p>
         </aside>
       </div>
+
+      <section className="mt-6 grid items-start gap-4 md:grid-cols-2 print:hidden">
+        <details className="rounded-3xl border border-hairline p-7 text-sm">
+          <summary className="cursor-pointer font-semibold">Ask about this order</summary>
+          <ActionForm action={orderQuestionAction} submit="Send" className="mt-4 space-y-3" buttonClass={btnGhost} replaceOnSuccess>
+            <input type="hidden" name="number" value={order.number} />
+            <textarea name="message" required rows={4} maxLength={2000} aria-label="Your question" placeholder="A change, a delay, a problem with an item…" className={inputCls} />
+          </ActionForm>
+        </details>
+        {canCancel(order.status) ? (
+          <details className="rounded-3xl border border-hairline p-7 text-sm">
+            <summary className="cursor-pointer font-semibold text-[#9b2c1f]">Cancel this order</summary>
+            <p className="mt-3 text-xs text-muted">You can cancel until we start preparing it.</p>
+            <form action={cancelMyOrderAction} className="mt-3 space-y-3">
+              <input type="hidden" name="number" value={order.number} />
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" name="sure" required className="size-4" /> Yes, cancel order #{order.number}. This cannot be undone.
+              </label>
+              <button className="rounded-full bg-[#9b2c1f] px-5 py-2 text-xs font-medium text-white">Cancel order</button>
+            </form>
+          </details>
+        ) : (
+          shown === "Being prepared" && (
+            <p className="rounded-3xl bg-surface p-7 text-xs text-muted">
+              This order is already being prepared, so it cannot be cancelled online. Send us a message or call, and we will do our best.
+            </p>
+          )
+        )}
+      </section>
     </div>
   );
 }

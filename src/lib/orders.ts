@@ -178,7 +178,7 @@ const statusLabel = { submitted: "Submitted", acknowledged: "Acknowledged", prin
 // Pass accountId for customer pages so one business can never read another's orders.
 async function selectOrders(where: { accountId?: string; number?: number }) {
   const rows = await db
-    .select({ order: orders, company: buyerAccount.companyName, contact: buyerUser.name, email: buyerUser.email })
+    .select({ order: orders, company: buyerAccount.companyName, contact: buyerUser.name, email: buyerUser.email, notifyShipping: buyerUser.notifyShipping })
     .from(orders)
     .innerJoin(buyerAccount, eq(orders.buyerAccountId, buyerAccount.id))
     .innerJoin(buyerUser, eq(orders.placedBy, buyerUser.id))
@@ -231,6 +231,20 @@ export async function markPrinted(number: number) {
 // Also used to correct the courier or number later; the first shipping date is kept.
 export async function markShipped(number: number, carrier: string, carrierTracking: string) {
   await db.update(orders).set({ carrier, carrierTracking, shippedAt: sql`coalesce(${orders.shippedAt}, now())` }).where(live(number));
+}
+
+// A customer may cancel their own order only before staff start on it.
+export async function cancelOwnOrder(number: number, accountId: string) {
+  const done = await db
+    .update(orders)
+    .set({ status: "cancelled" })
+    .where(and(eq(orders.orderNumber, number), eq(orders.buyerAccountId, accountId), eq(orders.status, "submitted"), isNull(orders.shippedAt)))
+    .returning({ id: orders.id });
+  return done.length > 0;
+}
+
+export async function clearCart(userId: string) {
+  await db.delete(cartItem).where(eq(cartItem.cartId, await cartId(userId)));
 }
 
 // Only before it has shipped.

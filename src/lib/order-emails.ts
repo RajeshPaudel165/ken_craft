@@ -27,7 +27,7 @@ export async function sendOrderPlaced(number: number) {
 
 export async function sendOrderShipped(number: number) {
   const o = await findOrder(String(number));
-  if (!o) return false;
+  if (!o || !o.notifyShipping) return false;
   return sendEmail(
     o.email,
     `Your KenCraft order #${o.number} has shipped`,

@@ -2,7 +2,7 @@
 
 Wholesale website for KenCraft Inc., a New York sterling silver jewelry wholesaler (since 1984). A rebuild of kencraft925.com with a public site, a private wholesale catalog and cart, and a staff admin.
 
-**Status:** staff and customer accounts are real (Postgres, with sign-in and approval). Products, prices, carts and orders are still sample data (`src/lib/mock.ts`). The buyer area needs `DATABASE_URL` and `SESSION_SECRET`.
+**Status:** staff and customer accounts are real (Postgres, with sign-in and approval). Carts and orders are real too. Products and prices are samples (`src/lib/mock.ts`) until staff add their own under Catalog in the admin site. The buyer area needs `DATABASE_URL` and `SESSION_SECRET`.
 
 ## Stack
 
@@ -32,6 +32,8 @@ Other staff use "Request access" on the admin sign-in page, and a manager approv
 ## Customers and orders
 
 An application from `/sign-up` waits in the admin site under Accounts until someone approves it and picks payment terms. Approved customers can sign in, add to the cart and place orders. Each order gets an order number and a tracking ID. Staff add the courier's tracking number on the order page when it ships.
+
+Customers see four statuses (Order placed, Being prepared, Shipped, Cancelled) and can cancel only while an order is still "Order placed". In their account they can also message staff about an order, search and download orders, print one, save items, order from a pasted SKU list, and change their settings.
 
 Customer sessions end after 12 hours without a visit, and after 7 days at most.
 

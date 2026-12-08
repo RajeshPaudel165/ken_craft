@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui";
 import { requireBuyer } from "@/lib/buyer-auth";
+import { customerStatus } from "@/lib/customer";
 import { listOrders } from "@/lib/orders";
 
 export const metadata = { title: "Account | KenCraft" };
@@ -15,6 +16,7 @@ export default async function AccountPage() {
         <p className="mt-3 text-sm font-semibold">{buyer.company}</p>
         <p className="text-xs text-muted">{buyer.name}<br />{buyer.email}</p>
         <p className="mt-3"><StatusBadge status="approved" /></p>
+        <p className="mt-3"><Link href="/account/settings" className="text-xs text-accent">Edit details and settings ›</Link></p>
       </section>
       <section className="rounded-3xl bg-surface p-7">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Payment terms</h2>
@@ -32,7 +34,7 @@ export default async function AccountPage() {
             {recent.map((o) => (
               <li key={o.number}>
                 <Link href={`/account/orders/${o.number}`} className="text-accent">#{o.number}</Link>{" "}
-                <span className="text-xs text-muted">{o.date} · {o.status}</span>
+                <span className="text-xs text-muted">{o.date} · {customerStatus(o.status)}</span>
               </li>
             ))}
           </ul>

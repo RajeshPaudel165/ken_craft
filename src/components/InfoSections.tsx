@@ -103,7 +103,7 @@ export function SiteFooter() {
   const col = "space-y-2 text-xs text-muted";
   const head = "mb-3 text-xs font-semibold";
   return (
-    <footer className="overflow-hidden border-t border-hairline bg-surface px-6 pt-14">
+    <footer className="overflow-hidden border-t border-hairline bg-surface px-6 pt-14 print:hidden">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-4">
         <div>
           <p className="text-sm font-bold tracking-[0.25em]">KENCRAFT</p>

@@ -76,6 +76,8 @@ export const buyerUser = pgTable(
     email: text("email").notNull().unique(),
     name: text("name").notNull(),
     passwordHash: text("password_hash"),
+    notifyShipping: boolean("notify_shipping").notNull().default(true),
+    defaultTerm: paymentTerm("default_term"),
     // Sessions started before this are signed out.
     passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
     // One-time reset link: only a hash of its token is kept.
@@ -339,3 +341,16 @@ export const message = pgTable("message", {
   createdAt: createdAt(),
   handledAt: timestamp("handled_at", { withTimezone: true }),
 });
+
+// Styles saved for later. Holds the style number, so sample products work too.
+export const favorite = pgTable(
+  "favorite",
+  {
+    buyerUserId: uuid("buyer_user_id")
+      .notNull()
+      .references(() => buyerUser.id, { onDelete: "cascade" }),
+    style: text("style").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.buyerUserId, t.style] })],
+);

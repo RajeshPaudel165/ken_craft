@@ -58,7 +58,7 @@ export default async function CheckoutPage() {
             <legend className="px-2 text-sm font-semibold">Payment terms</legend>
             {terms.map((t, i) => (
               <label key={t} className="flex items-center gap-3 text-sm">
-                <input type="radio" name="term" value={t} required defaultChecked={i === 0} className="accent-[#0066cc]" />
+                <input type="radio" name="term" value={t} required defaultChecked={buyer.defaultTerm && terms.includes(buyer.defaultTerm) ? t === buyer.defaultTerm : i === 0} className="accent-[#0066cc]" />
                 {paymentTerms[t]}
               </label>
             ))}

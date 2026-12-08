@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { setCartQtyAction } from "@/app/(shop)/actions";
 import { cartChanged } from "@/lib/cart-events";
 import { ORDER_MINIMUM } from "@/lib/mock";
@@ -13,6 +13,9 @@ export function CartView({ lines }: { lines: CartLine[] }) {
   const [pending, start] = useTransition();
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
   const short = Math.max(0, ORDER_MINIMUM - subtotal);
+  useEffect(() => {
+    cartChanged();
+  }, [lines]);
 
   const setQty = (sku: string, qty: number) =>
     start(async () => {
