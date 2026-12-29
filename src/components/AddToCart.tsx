@@ -46,7 +46,10 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
                   {v.sku}
                   {v.stock === "made" && <span className="block text-[10px] font-normal text-muted">{stockLabel.made}</span>}
                 </td>
-                <td className="p-3">{v.size ?? "-"}</td>
+                <td className="p-3">{v.size ?? "-"}
+                  {v.height && <div>Height {v.height}</div>}
+                  {v.weight && <div>Weight {v.weight}</div>}
+                  {v.dimensions && <div>Dimensions {v.dimensions}</div>}</td>
                 <td className="p-3">{v.stone ?? "-"}</td>
                 <td className="p-3">{v.finish ?? "-"}</td>
                 <td className="p-3 text-right font-medium">{money(v.price)}</td>

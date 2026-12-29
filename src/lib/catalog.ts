@@ -31,7 +31,7 @@ async function published(): Promise<Product[]> {
 
 function withSamples(own: Product[]): Product[] {
   const taken = new Set(own.flatMap((p) => [p.style, ...p.variants.map((v) => v.sku)]));
-  return [...own, ...sampleProducts().filter((p) => !taken.has(p.style) && !p.variants.some((v) => taken.has(v.sku)))];
+  return [...own, ...sampleProducts().filter((p) => !taken.has(p.style) && !p.variants.some((v) => taken.has(v.sku))).map(p => ({ ...p, isNew: false }))];
 }
 
 // Cached for pages; admin edits clear it straight away.

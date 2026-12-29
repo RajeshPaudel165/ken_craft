@@ -9,9 +9,6 @@ export const company = {
   hours: "Mon to Fri 9:00am to 5:00pm",
 } as const;
 
-// Add a file here (in public/) and the PDF catalogs page and its links appear.
-export const pdfCatalogs: { name: string; note: string; href: string }[] = [];
-
 export const navLinks = [
   { label: "Departments", href: "/departments" },
   { label: "Collections", href: "/collections" },
@@ -188,7 +185,7 @@ export const reasons = [
     title: "Every order in one place.",
     body: "Track what you ordered, when, and at what price.",
   },
-  ...(pdfCatalogs.length ? [{ title: "PDF catalogs.", body: "Download the full line to browse offline or share with your team." }] : []),
+  { title: "Digital catalogs.", body: "Browse six jewelry collections online, page by page." },
   {
     title: "See us at trade shows.",
     body: "Handle the pieces in person at our booth.",

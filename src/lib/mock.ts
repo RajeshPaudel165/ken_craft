@@ -2,7 +2,7 @@
 // Drizzle queries; page code should not need to change shape.
 import type { ArtKind } from "./site";
 
-export type Variant = { sku: string; size?: string; stone?: string; finish?: string; price: number; stock?: "made" | "out" };
+export type Variant = { height?: string; weight?: string; dimensions?: string; inventory?: number; sku: string; size?: string; stone?: string; finish?: string; price: number; stock?: "made" | "out" };
 export type Product = {
   style: string;
   name: string;
@@ -54,13 +54,13 @@ export const products: Product[] = [
 
 export const toPublic = (p: Product): PublicProduct => ({
   ...p,
-  variants: p.variants.map((v) => ({ sku: v.sku, size: v.size, stone: v.stone, finish: v.finish })),
+  variants: p.variants.map((v) => ({ sku: v.sku, size: v.size, stone: v.stone, finish: v.finish, height: v.height, weight: v.weight, dimensions: v.dimensions })),
 });
 
 export const fromPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
 
 // ---------- ordering ----------
-export const ORDER_MINIMUM = 250; // placeholder until the client confirms
+export const ORDER_MINIMUM = 500;
 
 // Add the next show here and it appears on the home page and the trade shows page.
 export const tradeShows: { name: string; dates: string; venue: string; booth: string }[] = [];

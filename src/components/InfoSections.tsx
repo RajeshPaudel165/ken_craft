@@ -1,7 +1,8 @@
 import Image from "next/image";
+import logo from "../../logo.png";
 import Link from "next/link";
 import { ORDER_MINIMUM, tradeShows } from "@/lib/mock";
-import { company, pdfCatalogs, reasons, steps } from "@/lib/site";
+import { company, reasons, steps } from "@/lib/site";
 
 export function QualityBlock() {
   return (
@@ -106,7 +107,7 @@ export function SiteFooter() {
     <footer className="overflow-hidden border-t border-hairline bg-surface px-6 pt-14 print:hidden">
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-4">
         <div>
-          <p className="text-sm font-bold tracking-[0.25em]">KENCRAFT</p>
+          <Link href="/"><Image src={logo} alt="KenCraft home" unoptimized className="h-auto w-36 brightness-0" /></Link>
         </div>
         <div>
           <h3 className={head}>Shop</h3>
@@ -114,7 +115,7 @@ export function SiteFooter() {
             <li><Link href="/departments">Departments</Link></li>
             <li><Link href="/collections">Collections</Link></li>
             <li><Link href="/new-arrivals">New arrivals</Link></li>
-            {pdfCatalogs.length > 0 && <li><Link href="/catalogs">PDF catalogs</Link></li>}
+            <li><Link href="/catalogs">Catalogs</Link></li>
             <li><Link href="/departments/ladies">Women</Link></li>
             <li><Link href="/departments/men">Men</Link></li>
             <li><Link href="/departments/kids">Kids</Link></li>

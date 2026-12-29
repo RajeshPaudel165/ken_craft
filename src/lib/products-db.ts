@@ -1,5 +1,5 @@
 // Server only. Products managed in the admin site.
-import { and, asc, count, eq, inArray, ne, notInArray } from "drizzle-orm";
+import { and, sql, asc, count, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { db } from "@/db";
 import { product, productImage, variant } from "@/db/schema";
 import { deleteStoredFile, storeFile } from "./files";
@@ -41,12 +41,12 @@ export async function readProducts({ publishedOnly = false, style = "" } = {}): 
       department: r.departmentSlug ?? "ladies",
       collections: r.collectionSlugs,
       art: artFor(r.departmentSlug ?? ""),
-      isNew: r.isNewArrival,
+      isNew: r.isNewArrival && !!r.newArrivalAt,
       published: r.status === "published",
       images: photos.length ? photos : undefined,
       variants: variants
         .filter((v) => v.productId === r.id)
-        .map((v) => ({ sku: v.sku, size: v.size ?? undefined, stone: v.stone ?? undefined, finish: v.finish ?? undefined, price: Number(v.wholesalePrice), stock: v.availability === "made" || v.availability === "out" ? v.availability : undefined })),
+        .map((v) => ({ sku: v.sku, height: v.height ?? undefined, weight: v.weight ?? undefined, dimensions: v.dimensions ?? undefined, inventory: v.inventory ?? undefined, size: v.size ?? undefined, stone: v.stone ?? undefined, finish: v.finish ?? undefined, price: Number(v.wholesalePrice), stock: v.availability === "made" || v.availability === "out" ? v.availability : undefined })),
     };
   });
 }
@@ -56,35 +56,60 @@ export class ProductProblem extends Error {}
 // Creates the style, or replaces what is saved for it. SKUs left out are retired rather
 // than deleted, because old orders still point at them.
 export async function saveProduct(p: ProductInput, publish: boolean) {
-  await db.transaction(async (tx) => {
-    const values = {
-      name: p.name,
-      description: p.description,
-      departmentSlug: p.department,
-      collectionSlugs: p.collections,
-      isNewArrival: p.isNew,
-      source: "staff",
-      status: publish ? ("published" as const) : ("draft" as const),
-      updatedAt: new Date(),
-    };
-    const [row] = await tx
-      .insert(product)
-      .values({ styleNumber: p.style, ...values })
-      .onConflictDoUpdate({ target: product.styleNumber, set: values })
-      .returning({ id: product.id });
+  await db.transaction(tx => writeProduct(tx, p, publish));
+}
 
-    for (const v of p.variants) {
-      const [other] = await tx
-        .select({ style: product.styleNumber })
-        .from(variant)
-        .innerJoin(product, eq(variant.productId, product.id))
-        .where(and(eq(variant.sku, v.sku), ne(variant.productId, row.id), eq(product.source, "staff")));
-      if (other) throw new ProductProblem(`SKU ${v.sku} already belongs to style ${other.style}.`);
-      const fields = { productId: row.id, size: v.size ?? null, stone: v.stone ?? null, finish: v.finish ?? null, wholesalePrice: v.price.toFixed(2), active: true, ...(v.stock ? { availability: v.stock } : {}) };
-      await tx.insert(variant).values({ sku: v.sku, ...fields }).onConflictDoUpdate({ target: variant.sku, set: fields });
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export async function importProducts(products: ProductInput[], publish: boolean) {
+  if (!products.length) throw new ProductProblem("The file has no products.");
+  await db.transaction(async tx => {
+    // Serialize overlapping uploads even when there are no previous arrivals.
+    await tx.execute(sql`select pg_advisory_xact_lock(71420831)`);
+    const arrival = publish ? new Date() : undefined;
+    if (!publish) {
+      const [live] = await tx.select({ style: product.styleNumber }).from(product)
+        .where(and(eq(product.source, "staff"), eq(product.status, "published"),
+          inArray(product.styleNumber, products.map(p => p.style)))).limit(1);
+      if (live) throw new ProductProblem(`Style ${live.style} is live. Publish the file or remove live styles before saving drafts.`);
+    } else {
+      await tx.update(product).set({ isNewArrival: false, newArrivalAt: null })
+        .where(and(eq(product.source, "staff"), eq(product.isNewArrival, true)));
     }
-    await tx.update(variant).set({ active: false }).where(and(eq(variant.productId, row.id), notInArray(variant.sku, p.variants.map((v) => v.sku))));
+    for (const p of products) await writeProduct(tx, p, publish, arrival);
   });
+}
+
+async function writeProduct(tx: Transaction, p: ProductInput, publish: boolean, arrival?: Date) {
+  const values = {
+    name: p.name,
+    description: p.description,
+    departmentSlug: p.department,
+    collectionSlugs: p.collections,
+    ...(arrival ? { isNewArrival: true, newArrivalAt: arrival } : {}),
+    source: "staff",
+    status: publish ? ("published" as const) : ("draft" as const),
+    updatedAt: new Date(),
+  };
+  const [row] = await tx
+    .insert(product)
+    .values({ styleNumber: p.style, ...values })
+    .onConflictDoUpdate({ target: product.styleNumber, set: values })
+    .returning({ id: product.id });
+
+  for (const v of p.variants) {
+    const [other] = await tx
+      .select({ style: product.styleNumber })
+      .from(variant)
+      .innerJoin(product, eq(variant.productId, product.id))
+      .where(and(eq(variant.sku, v.sku), ne(variant.productId, row.id), eq(product.source, "staff")));
+    if (other) throw new ProductProblem(`SKU ${v.sku} already belongs to style ${other.style}.`);
+    const fields = {
+      height: v.height, weight: v.weight, dimensions: v.dimensions, inventory: v.inventory,
+      productId: row.id, size: v.size ?? null, stone: v.stone ?? null, finish: v.finish ?? null, wholesalePrice: v.price.toFixed(2), active: true, ...(v.stock ? { availability: v.stock } : {}) };
+    await tx.insert(variant).values({ sku: v.sku, ...fields }).onConflictDoUpdate({ target: variant.sku, set: fields });
+  }
+  await tx.update(variant).set({ active: false }).where(and(eq(variant.productId, row.id), notInArray(variant.sku, p.variants.map((v) => v.sku))));
 }
 
 export async function setPublished(style: string, published: boolean) {

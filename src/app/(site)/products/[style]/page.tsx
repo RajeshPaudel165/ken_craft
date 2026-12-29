@@ -51,7 +51,10 @@ export default async function PublicProductPage({ params }: { params: Promise<Pa
                 {p.variants.map((v) => (
                   <tr key={v.sku} className="border-t border-hairline">
                     <td className="p-3 font-medium">{v.sku}</td>
-                    <td className="p-3">{v.size ?? "-"}</td>
+                    <td className="p-3">{v.size ?? "-"}
+                  {v.height && <div>Height {v.height}</div>}
+                  {v.weight && <div>Weight {v.weight}</div>}
+                  {v.dimensions && <div>Dimensions {v.dimensions}</div>}</td>
                     <td className="p-3">{v.stone ?? "-"}</td>
                     <td className="p-3">{v.finish ?? "-"}</td>
                   </tr>

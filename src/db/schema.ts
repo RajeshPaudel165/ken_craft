@@ -190,6 +190,10 @@ export const variant = pgTable(
     size: text("size"),
     stone: text("stone"),
     finish: text("finish"),
+    height: text("height"),
+    weight: text("weight"),
+    dimensions: text("dimensions"),
+    inventory: integer("inventory"),
     wholesalePrice: numeric("wholesale_price", { precision: 10, scale: 2 }).notNull(),
     active: boolean("active").notNull().default(true),
     availability: text("availability").notNull().default("in"), // "in", "made" (to order) or "out"

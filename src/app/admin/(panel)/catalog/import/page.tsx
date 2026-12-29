@@ -3,14 +3,14 @@ import { ImportForm, PhotoImportForm } from "@/components/ImportForm";
 import { requireSection } from "@/lib/auth/guard";
 import { importColumns } from "@/lib/product-input";
 
-export const metadata = { title: "Import Excel | KenCraft staff" };
+export const metadata = { title: "Import CSV or Excel | KenCraft staff" };
 
 export default async function ImportPage() {
   await requireSection("catalog");
   return (
     <div className="max-w-3xl">
       <Link href="/admin/catalog" className="text-xs text-accent">‹ Catalog</Link>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">Import from Excel</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">Import CSV or Excel</h1>
       <p className="mt-1 text-sm text-muted">One row per SKU. You see a preview with any row errors before anything is saved.</p>
       <ImportForm />
       <PhotoImportForm />
@@ -20,11 +20,11 @@ export default async function ImportPage() {
           {importColumns.map((c) => <li key={c} className="rounded-full bg-surface px-3 py-1 font-mono text-[11px]">{c}</li>)}
         </ul>
         <p className="mt-4 text-[11px] text-muted">
-          Required: style_number, name, department, sku, wholesale_price. Department: for example “Women Rings”, “Kids” or “Chain”.
-          Collections: cz, larimar, opal. new_arrival: yes or leave empty.
+          Include sku, category and price. Use style_number to group variants. Category examples include “Women Rings”, “Kids” or “Chain”.
+          Collections: cz, larimar, opal. Include units in measurements. Inventory is a whole number. Stock overrides availability when supplied.
         </p>
         <a
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${importColumns.join(",")}\nKC2001,Example Ring,Sterling band,Women Rings,cz,yes,KC2001-7,7,CZ,Rhodium,12.50,in stock\n`)}`}
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${importColumns.join(",")}\nKC2001,Example Ring,Sterling band,Women Rings,cz,KC2001-7,7,CZ,Rhodium,12.50,20,3 mm,4 g,18 x 3 mm,\n`)}`}
           download="product-template.csv"
           className="mt-3 inline-block text-xs text-accent"
         >

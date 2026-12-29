@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import logo from "../../logo.png";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,7 +11,7 @@ import { buyerSignOutAction } from "@/app/(site)/sign-in/actions";
 import { readCartCount, subscribeCart } from "@/lib/cart-events";
 import { ORDER_MINIMUM } from "@/lib/mock";
 import { silverGroups } from "@/lib/silver";
-import { collectionTiles, company, pdfCatalogs, quickCategories } from "@/lib/site";
+import { collectionTiles, company, quickCategories } from "@/lib/site";
 import { childDepartments, collections, topDepartments } from "@/lib/taxonomy";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -21,7 +22,7 @@ type NavItem = { label: string; href: string; noActive?: boolean };
 
 // The plain links at the end of the menu bar.
 const infoLinks: NavItem[] = [
-  ...(pdfCatalogs.length ? [{ label: "Catalogs", href: "/catalogs" }] : []),
+  { label: "Catalogs", href: "/catalogs" },
   { label: "Trade shows", href: "/trade-shows" },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },
@@ -54,23 +55,7 @@ function Icon({ name, className = "size-6" }: { name: keyof typeof iconPaths; cl
   );
 }
 
-function Logo() {
-  return (
-    <span className="flex items-center gap-2.5 xl:gap-4">
-      <svg viewBox="0 0 48 48" aria-hidden="true" className="size-9 xl:size-14">
-        <path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="var(--accent)" strokeWidth="2.5" />
-        <path d="M24 10 38 24 24 38 10 24Z" fill="var(--accent)" />
-        <text x="24" y="28.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">KC</text>
-      </svg>
-      <span className="text-center leading-none text-foreground">
-        <span className="block text-base font-semibold tracking-[0.35em] xl:text-[26px]">KENCRAFT</span>
-        <span className="serif-italic mt-1 block text-[13px] xl:mt-2 xl:text-xl">
-          New York<span className="hidden xl:inline"> · Since {company.since}</span>
-        </span>
-      </span>
-    </span>
-  );
-}
+
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -264,7 +249,7 @@ export function SiteHeader({ buyer: signedInPage = false }: { buyer?: boolean })
         </div>
 
         <Link href="/" aria-label="KenCraft home" onClick={() => show(null)}>
-          <Logo />
+          <Image src={logo} alt="KenCraft" unoptimized loading="eager" className="h-14 w-auto brightness-0 xl:h-[86px]" />
         </Link>
 
         <div className="justify-self-end text-right">

@@ -11,6 +11,7 @@ export default async function NewArrivalsPage() {
     <>
       <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "New arrivals" }]} eyebrow="Just added" title="New arrivals." sub="The latest styles from KenCraft. Wholesale prices open once your account is approved." />
       <Container>
+        {!items.length && <p>Check back soon for new styles.</p>}
         <ul data-stagger className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {items.map((p) => (
             <li key={p.style}>

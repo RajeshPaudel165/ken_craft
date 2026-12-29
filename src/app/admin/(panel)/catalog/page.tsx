@@ -24,7 +24,7 @@ export default async function AdminCatalogPage({ searchParams }: { searchParams:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Catalog</h1>
         <div className="flex gap-3">
-          <Link href="/admin/catalog/import" className={btnGhost}>Import Excel</Link>
+          <Link href="/admin/catalog/import" className={btnGhost}>Import CSV or Excel</Link>
           <Link href="/admin/catalog/new" className={btnDark}>New product</Link>
         </div>
       </div>

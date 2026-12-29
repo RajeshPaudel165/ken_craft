@@ -68,3 +68,21 @@ test("reads an Excel file, keeping empty cells in place", () => {
   );
   assert.deepEqual(rows, [["name"], ["Opal & CZ", "", "12.1"]]);
 });
+
+test("SKU-only CSV maps categories, measurements and inventory", () => {
+  const { products, errors } = parseImport(readSheet(Buffer.from(
+    "SKU ID,Category,Description,Price,Inventory,Height,Weight,Dimension\nA,Women Rings,Band,15,0,3 mm,2 g,18 mm\nB,Men Rings,Signet,20,7,,,\n"
+  )));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(products.map(p => [p.style, p.department, p.variants[0].stock]), [["A", "ladies-rings", "out"], ["B", "men-rings", "in"]]);
+  const { height, weight, dimensions, inventory } = products[0].variants[0];
+  assert.deepEqual([height, weight, dimensions, inventory], ["3 mm", "2 g", "18 mm", 0]);
+  assert.equal(products[1].variants[0].inventory, 7);
+});
+
+test("invalid counts and conflicting categories block import", () => {
+  const columns = ["style_number", "sku", "category", "price", "inventory"];
+  const row = ["A", "A1", "Kids", "12", "4"];
+  assert.match(parseImport([columns, [...row.slice(0, 4), "-1"]]).errors[0], /Inventory/);
+  assert.match(parseImport([columns, row, ["A", "A2", "Chain", "12", "5"]]).errors[0], /category/);
+});

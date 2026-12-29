@@ -68,9 +68,7 @@ export function ProductForm({ product }: { product?: Product }) {
             ))}
           </div>
         </fieldset>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="isNew" defaultChecked={product?.isNew} className="size-4 accent-[#0066cc]" /> Mark as new arrival
-        </label>
+
       </fieldset>
 
       <fieldset className="space-y-3 rounded-3xl bg-white p-7">

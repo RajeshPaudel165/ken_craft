@@ -10,6 +10,10 @@ const option = z.string().trim().max(40).transform((s) => s || undefined);
 
 export const variantSchema = z.object({
   sku: code("SKU"),
+  height: option.optional(),
+  weight: option.optional(),
+  dimensions: z.string().trim().max(120).optional(),
+  inventory: z.string().regex(/^\d+$/, "Inventory must be a non-negative whole number.").transform(Number).pipe(z.number().max(2147483647)).optional(),
   size: option,
   stone: option,
   finish: option,
@@ -28,14 +32,14 @@ export const productSchema = z.object({
   description: z.string().trim().max(2000),
   department: z.string().refine((s) => departments.some((d) => d.slug === s), "Unknown department."),
   collections: z.array(z.string().refine((s) => collections.some((c) => c.slug === s), "Unknown collection.")),
-  isNew: z.boolean(),
+
   variants: z.array(variantSchema).min(1, "Add at least one SKU with a price.").max(60)
     .refine((v) => new Set(v.map((x) => x.sku.toUpperCase())).size === v.length, "The same SKU is listed twice."),
 });
 
 export type ProductInput = z.infer<typeof productSchema>;
 
-export const importColumns = ["style_number", "name", "description", "department", "collections", "new_arrival", "sku", "size", "stone", "finish", "wholesale_price", "stock"] as const;
+export const importColumns = ["style_number", "name", "description", "category", "collections", "sku", "size", "stone", "finish", "price", "inventory", "height", "weight", "dimensions", "stock"] as const;
 
 // Accepts the department's code ("ladies-rings") or its names ("Ladies Rings").
 function departmentSlug(value: string) {
@@ -46,33 +50,49 @@ function departmentSlug(value: string) {
 
 // One row per SKU; rows with the same style number make one product.
 export function parseImport(rows: string[][]): { products: ProductInput[]; errors: string[] } {
-  const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
-  const missing = ["style_number", "name", "department", "sku", "wholesale_price"].filter((c) => !header.includes(c));
-  if (missing.length) return { products: [], errors: [`The first row must name the columns. Missing: ${missing.join(", ")}.`] };
+  const aliases = new Map(Object.entries({
+    category: "department", price: "wholesale_price", sku_id: "sku", dimension: "dimensions",
+  }));
+  const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase().replace(/\s+/g, "_")).map(h => aliases.get(h) ?? h);
+  if (new Set(header.filter(Boolean)).size !== header.filter(Boolean).length)
+    return { products: [], errors: ["Duplicate column. Use only one heading per field."] };
+  const missing = ["department", "sku", "wholesale_price"].filter((c) => !header.includes(c));
+  if (missing.length) return { products: [], errors: [`The first row must name the columns. Missing: ${missing.join(", ")}. Optional style_number defaults to SKU.`] };
 
+  const errors: string[] = [];
   const styles = new Map<string, { line: number; raw: Record<string, unknown> & { variants: object[] } }>();
   rows.slice(1).forEach((row, i) => {
     if (row.every((c) => !c.trim())) return;
     const get = (column: string) => (row[header.indexOf(column)] ?? "").trim();
-    const key = get("style_number").toUpperCase();
+    const style = get("style_number") || get("sku");
+    const key = style.toUpperCase();
     const entry = styles.get(key) ?? {
       line: i + 2,
       raw: {
-        style: get("style_number"),
-        name: get("name"),
+        style,
+        name: get("name") || get("description").slice(0, 160) || style,
         description: get("description"),
         department: departmentSlug(get("department")),
         collections: get("collections").split(/[,;|]/).map((c) => c.trim().toLowerCase()).filter(Boolean),
-        isNew: /^(y|yes|true|1|x)$/i.test(get("new_arrival")),
+
         variants: [],
       },
     };
-    entry.raw.variants.push({ sku: get("sku"), size: get("size"), stone: get("stone"), finish: get("finish"), price: get("wholesale_price"), stock: get("stock") ? (stockWords[get("stock").toLowerCase()] ?? get("stock")) : undefined });
+    if (get("department") && departmentSlug(get("department")) !== entry.raw.department)
+      errors.push(`Row ${i + 2}: All SKUs for ${style} must share one category.`);
+    const inventory = get("inventory") || undefined;
+    entry.raw.variants.push({
+      height: get("height") || undefined,
+      weight: get("weight") || undefined,
+      dimensions: get("dimensions") || undefined,
+      inventory,
+      sku: get("sku"), size: get("size"), stone: get("stone"), finish: get("finish"), price: get("wholesale_price"), stock: get("stock") ? (stockWords[get("stock").toLowerCase()] ?? get("stock")) : inventory === undefined ? undefined : Number(inventory) ? "in" : "out",
+    });
     styles.set(key, entry);
   });
 
   const products: ProductInput[] = [];
-  const errors: string[] = [];
+
   const skus = new Set<string>();
   for (const { line, raw } of styles.values()) {
     const parsed = productSchema.safeParse(raw);

@@ -7,7 +7,7 @@ import { requireSection } from "@/lib/auth/guard";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { MAX_UPLOAD, preparePhoto } from "@/lib/files";
 import { parseImport, productSchema } from "@/lib/product-input";
-import { addPhoto, makeCover, ProductProblem, readProducts, removePhoto, saveProduct, setPublished, styleCodes } from "@/lib/products-db";
+import { addPhoto, importProducts, makeCover, ProductProblem, readProducts, removePhoto, saveProduct, setPublished, styleCodes } from "@/lib/products-db";
 import { MAX_ROWS, readSheet } from "@/lib/sheet";
 
 // Server actions can be called directly, so each one checks the staff role itself.
@@ -35,7 +35,6 @@ export async function saveProductAction(formData: FormData): Promise<ProductStat
     description: formData.get("description") ?? "",
     department: formData.get("department") ?? "",
     collections: column("collections"),
-    isNew: formData.get("isNew") === "on",
     variants: sku
       .map((s, i) => ({ sku: s, size: size[i] ?? "", stone: stone[i] ?? "", finish: finish[i] ?? "", price: price[i] ?? "", stock: stock[i] || undefined }))
       // A row left blank is ignored; the stock list always has a value, so it does not count.
@@ -85,7 +84,7 @@ export async function photoAction(formData: FormData) {
   updateTag(CATALOG_TAG);
 }
 
-export type ImportState = { error?: string; errors?: string[]; rows?: { style: string; name: string; skus: number; exists: boolean }[]; done?: string };
+export type ImportState = { error?: string; errors?: string[]; rows?: { style: string; name: string; department: string; skus: number; exists: boolean }[]; done?: string };
 
 // The same file is sent twice: first to preview, then to save.
 export async function importAction(formData: FormData): Promise<ImportState> {
@@ -103,22 +102,18 @@ export async function importAction(formData: FormData): Promise<ImportState> {
   if (sheet.length > MAX_ROWS) return { error: `Import at most ${MAX_ROWS} rows at a time.` };
   const { products, errors } = parseImport(sheet);
   const existing = new Set((await readProducts()).map((p) => p.style));
-  const rows = products.map((p) => ({ style: p.style, name: p.name, skus: p.variants.length, exists: existing.has(p.style) }));
+  const rows = products.map((p) => ({ style: p.style, name: p.name, department: p.department, skus: p.variants.length, exists: existing.has(p.style) }));
 
   if (formData.get("mode") !== "save") return { rows, errors };
   if (errors.length) return { rows, errors, error: "Fix the rows below, then import again. Nothing was saved." };
 
   const publish = formData.get("publish") === "on";
-  let saved = 0;
+  const saved = products.length;
   try {
-    for (const p of products) {
-      await saveProduct(p, publish);
-      saved++;
-    }
+    await importProducts(products, publish);
   } catch (e) {
     if (!(e instanceof ProductProblem)) throw e;
-    updateTag(CATALOG_TAG);
-    return { rows, error: `${e.message} ${saved} products before it were saved.` };
+    return { rows, error: `${e.message} Nothing was saved.` };
   }
   await recordAudit(session, `imported ${saved} products`, "product", "import", file.name.slice(0, 80));
   updateTag(CATALOG_TAG);
