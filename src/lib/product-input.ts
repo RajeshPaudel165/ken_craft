@@ -1,14 +1,16 @@
 // What a product must look like, whether typed into the form or imported from a sheet.
+import { readItems } from "./item-info";
 import { z } from "zod";
 import { collections, departments } from "./taxonomy";
 
 // Style numbers and SKUs appear in web addresses.
 const code = (label: string) =>
   z.string().trim().min(1, `${label} is missing.`).max(40, `${label} is too long.`)
-    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, `${label} may only use letters, numbers, dot, dash and underscore.`);
+    .regex(/^[A-Za-z0-9][A-Za-z0-9._+-]*$/, `${label} may only use letters, numbers, dot, plus, dash and underscore.`);
 const option = z.string().trim().max(40).transform((s) => s || undefined);
 
 export const variantSchema = z.object({
+  itemFields: z.record(z.string(), z.string()).optional(),
   sku: code("SKU"),
   height: option.optional(),
   weight: option.optional(),
@@ -50,6 +52,7 @@ function departmentSlug(value: string) {
 
 // One row per SKU; rows with the same style number make one product.
 export function parseImport(rows: string[][]): { products: ProductInput[]; errors: string[] } {
+  if (rows[0]?.some(h => h.trim().toLowerCase() === "item #") && rows[0].some(h => h.trim().toLowerCase() === "item description")) return readItems(rows);
   const aliases = new Map(Object.entries({
     category: "department", price: "wholesale_price", sku_id: "sku", dimension: "dimensions",
   }));

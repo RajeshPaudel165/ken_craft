@@ -1,24 +1,7 @@
 import Image from "next/image";
 
-// Two rows of the stock photos drifting in opposite directions. Decorative, so
-// the whole thing is hidden from assistive tech. CSS lives in globals.css.
-const rowA = [
-  "ring-sapphire-white",
-  "hoops-blue",
-  "cz-wreath-black",
-  "larimar-pendant",
-  "chain-links-grey",
-  "ring-pedestal-cream",
-] as const;
-
-const rowB = [
-  "bracelet-hearts-white",
-  "ring-cluster-dark",
-  "pendant-chain-white",
-  "ring-stones-white",
-  "larimar-pendant",
-  "hoops-blue",
-] as const;
+const rowA = ["LA10492", "CZ30626", "BL002", "WO30072", "BO30210AQ", "SS20334"];
+const rowB = ["LA30388", "IT10155-25", "CHA129GP", "EF10132", "LA40165CZ", "ICE2"];
 
 function Row({ files, reverse = false, seconds }: { files: readonly string[]; reverse?: boolean; seconds: number }) {
   // The list is doubled so the track can loop by moving exactly half its width.
@@ -28,7 +11,7 @@ function Row({ files, reverse = false, seconds }: { files: readonly string[]; re
       <div className="marquee-track" data-reverse={reverse ? "" : undefined} style={{ ["--dur" as string]: `${seconds}s` }}>
         {loop.map((f, i) => (
           <div key={`${f}-${i}`} className="relative mr-4 h-56 w-44 shrink-0 overflow-hidden rounded-3xl bg-surface sm:h-64 sm:w-52">
-            <Image src={`/photos/${f}.jpg`} alt="" fill sizes="208px" className="object-cover" />
+            <Image src={`/items/${f}.webp`} alt="" fill sizes="208px" className="object-contain mix-blend-multiply" />
           </div>
         ))}
       </div>

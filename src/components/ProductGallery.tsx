@@ -4,21 +4,12 @@ import { useState } from "react";
 import type { ArtKind } from "@/lib/site";
 import { PhotoFill } from "./PhotoFill";
 
-// Placeholder angles are the same photo re-framed. Real photos replace these
-// with one image per angle (KC1234_1.jpg, KC1234_2.jpg, ...), zoomable.
-const angles = [
-  { label: "Front", transform: "scale(1)" },
-  { label: "Side", transform: "scale(1.25) translate(-4%, 2%)" },
-  { label: "Detail", transform: "scale(1.9) translate(6%, 8%)" },
-  { label: "On model", transform: "scale(1.45) translate(-8%, -4%)" },
-] as const;
-
 export function ProductGallery({
   kind,
   seed,
   collection,
   alt,
-  count = 3,
+
   images,
 }: {
   kind: ArtKind;
@@ -31,7 +22,7 @@ export function ProductGallery({
   // Real photos are shown as they are, one thumbnail each.
   const shown = images?.length
     ? images.map((src, i) => ({ label: `Photo ${i + 1}`, transform: "scale(1)", src }))
-    : angles.slice(0, count).map((a) => ({ ...a, src: undefined }));
+    : [{ label: "Unavailable", transform: "none", src: undefined }];
   const [active, setActive] = useState(0);
 
   return (
@@ -41,7 +32,7 @@ export function ProductGallery({
           <PhotoFill src={shown[active].src} kind={kind} seed={seed} collection={collection} alt={alt} sizes="(min-width: 1024px) 45vw, 100vw" />
         </div>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-3" aria-label="Photo angles">
+      {shown.length > 1 && <ul className="mt-3 flex flex-wrap gap-3" aria-label="Photo angles">
         {shown.map((a, i) => (
           <li key={a.label}>
             <button
@@ -58,7 +49,7 @@ export function ProductGallery({
             </button>
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }

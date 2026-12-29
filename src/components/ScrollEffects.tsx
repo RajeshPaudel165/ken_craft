@@ -94,7 +94,7 @@ export function ScrollEffects() {
               scale: 1,
               duration: 0.95,
               ease: "power3.out",
-              stagger: 0.09,
+              stagger: Math.min(0.09, 0.65 / group.children.length),
               scrollTrigger: { trigger: group, start: "top 86%", once: true },
             },
           );

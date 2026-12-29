@@ -46,7 +46,7 @@ export function ProductCard({ p, href }: { p: ProductView; href: string }) {
             {p.stock && <span className={`ml-2 text-[11px] ${p.stock === "out" ? "text-[#9b2c1f]" : "text-muted"}`}>{stockLabel[p.stock]}</span>}
           </p>
         ) : (
-          <LockNote className="mt-2" />
+          p.quote ? <p className="mt-2 text-sm">Price on request</p> : <LockNote className="mt-2" />
         )}
       </div>
     </Link>

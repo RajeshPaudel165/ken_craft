@@ -2,6 +2,8 @@
 // components (menus, filters) can import it without shipping wholesale prices.
 export const departments = [
   { slug: "ladies", name: "Women", blurb: "Rings, earrings, pendants and bracelets." },
+  { slug: "ladies-necklaces", name: "Necklaces", parent: "ladies", blurb: "" },
+  { slug: "ladies-anklets", name: "Anklets", parent: "ladies", blurb: "" },
   { slug: "ladies-rings", name: "Rings", parent: "ladies", blurb: "" },
   { slug: "ladies-earrings", name: "Earrings", parent: "ladies", blurb: "" },
   { slug: "ladies-pendants", name: "Pendants", parent: "ladies", blurb: "" },
@@ -14,6 +16,14 @@ export const departments = [
 ] as const;
 
 export const collections = [
+  { slug: "anklets", name: "Anklets", blurb: "Silver and gold-plated anklets.", tile: "bg-surface text-foreground" },
+  { slug: "bali", name: "Bali", blurb: "Braided silver bracelets.", tile: "bg-surface text-foreground" },
+  { slug: "blue-opal", name: "Blue Opal", blurb: "Ocean blue opal in sterling silver.", tile: "bg-surface text-foreground" },
+  { slug: "chains", name: "Chains", blurb: "Paperclip, Cuban and diamond-cut styles.", tile: "bg-surface text-foreground" },
+  { slug: "electroform", name: "Electroform", blurb: "Sculptural silver shapes.", tile: "bg-surface text-foreground" },
+  { slug: "italian", name: "Italian", blurb: "Hoops, bangles and bracelets.", tile: "bg-surface text-foreground" },
+  { slug: "plain-silver", name: "Plain Silver", blurb: "Polished sterling essentials.", tile: "bg-surface text-foreground" },
+  { slug: "white-opal", name: "White Opal", blurb: "White fire opal jewelry.", tile: "bg-surface text-foreground" },
   { slug: "cz", name: "CZ", blurb: "Cubic zirconia set in sterling silver.", tile: "bg-cz text-white" },
   { slug: "larimar", name: "Larimar", blurb: "Pendants, rings and earrings set with larimar stone.", tile: "bg-larimar text-[#0e3a4a]" },
   { slug: "opal", name: "Opal", blurb: "Rings and pendants set with opal.", tile: "bg-opal text-[#2f1f4a]" },

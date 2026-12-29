@@ -72,30 +72,19 @@ export function HowItWorks() {
   );
 }
 
-// Only shown when a show is listed in lib/mock.ts.
 export function TradeShow() {
-  const show = tradeShows[0];
-  if (!show) return null;
   return (
     <section className="mx-auto max-w-6xl px-6 pb-24">
-      <div data-reveal className="flex items-center justify-between gap-6 overflow-hidden rounded-[2rem] bg-black p-10 text-white md:p-14">
+      <Link href="/trade-shows" className="flex flex-wrap items-center justify-between gap-8 rounded-[2rem] bg-[#112f40] p-9 text-white md:p-14">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60">Next trade show</p>
-          <h2 className="mt-3 text-4xl font-bold">{show.name}</h2>
-          <p className="mt-2 text-sm text-white/70">{show.dates} · {show.venue} · Booth {show.booth}</p>
-          <Link href="/trade-shows" className="mt-6 inline-block rounded-full bg-white px-4 py-2 text-xs font-medium text-black">
-            Full show schedule
-          </Link>
+          <p className="text-xs uppercase tracking-[0.22em] text-cyan-100">Miami · Las Vegas</p>
+          <h2 className="mt-4 text-4xl font-bold">2026 <span className="serif-italic">trade shows.</span></h2>
+          <p className="mt-5 text-sm">View the calendar ↗</p>
         </div>
-        <div aria-hidden="true" className="hidden shrink-0 items-end gap-2 md:flex">
-          <span data-float className="relative block h-44 w-56">
-            <Image src="/photos/ring-cutout.webp" alt="" fill sizes="224px" className="object-contain" />
-          </span>
-          <span data-float className="relative block size-44 overflow-hidden rounded-3xl">
-            <Image src="/photos/cz-wreath-black.jpg" alt="" fill sizes="176px" className="object-cover" />
-          </span>
+        <div className="flex -space-x-3">
+          {tradeShows.map(s => <Image key={s.dates} src={`/shows/${s.photo}.jpg`} alt="" width={110} height={110} className="size-16 rounded-full border-4 border-[#112f40] md:size-24" />)}
         </div>
-      </div>
+      </Link>
     </section>
   );
 }
@@ -118,7 +107,7 @@ export function SiteFooter() {
             <li><Link href="/catalogs">Catalogs</Link></li>
             <li><Link href="/departments/ladies">Women</Link></li>
             <li><Link href="/departments/men">Men</Link></li>
-            <li><Link href="/departments/kids">Kids</Link></li>
+
             <li><Link href="/departments/chain">Chains</Link></li>
           </ul>
         </div>

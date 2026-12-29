@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 const categories = [
-  { title: "Women's jewelry", href: "/departments/ladies", photo: "/photos/bracelet-hearts-white.jpg", position: "50% 50%", alt: "Silver bracelet with hearts and pink stones" },
-  { title: "Men's jewelry", href: "/departments/men", photo: "/photos/ring-cluster-dark.jpg", position: "60% 50%", alt: "Heavy silver cluster ring on a dark surface" },
-  { title: "Chain jewelry", href: "/departments/chain", photo: "/photos/chain-links-grey.jpg", position: "50% 20%", alt: "Heavy silver link chain on a grey background" },
-  { title: "Stone jewelry", href: "/silver/rings-stone", photo: "/photos/ring-sapphire-white.jpg", position: "60% 50%", alt: "Silver halo ring with a blue stone" },
+  { title: "Women's jewelry", href: "/departments/ladies", photo: "/items/LA10492.webp" },
+  { title: "Men's jewelry", href: "/departments/men", photo: "/items/BL001.webp" },
+  { title: "Chains", href: "/collections/chains", photo: "/items/ICE2.webp" },
+  { title: "Cubic zirconia", href: "/collections/cz", photo: "/items/CZ30626.webp" },
 ];
 
 export function ShopByCategory() {
@@ -22,11 +22,11 @@ export function ShopByCategory() {
               <span className="relative block aspect-[7/8] overflow-hidden bg-surface">
                 <Image
                   src={c.photo}
-                  alt={c.alt}
+                  alt=""
                   fill
                   sizes="(min-width: 1024px) 25vw, 50vw"
-                  style={{ objectPosition: c.position }}
-                  className="object-cover transition duration-700 group-hover:scale-105"
+
+                  className="object-contain mix-blend-multiply transition duration-700 group-hover:scale-105"
                 />
               </span>
               <span className="mt-4 block text-sm uppercase tracking-wide text-[#262626] underline-offset-8 group-hover:underline md:text-xl">

@@ -1,26 +1,30 @@
-// Server only: the product list pages read from. Products managed in the admin site come
-// first, followed by the sample products from files (HIDE_SAMPLE_PRODUCTS=1 removes them).
+// Server-side catalog. The bundled item index contains no prices.
 import fs from "node:fs";
 import path from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
-import { products as demoProducts, type Product } from "./mock";
+import type { ManagedProduct } from "./products-db";
+import type { Product } from "./mock";
+import items from "./items.json";
 import { childDepartments } from "./taxonomy";
 
 export const CATALOG_TAG = "catalog";
 
-function localSample(): Product[] {
-  const file = path.join(process.cwd(), ".local-sample", "products.json");
-  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Product[]) : [];
+const images = new Map(items.flatMap(p => p.variants.map(v => [v.sku, p.images] as const)));
+
+export function workbookProducts(): Product[] {
+  const file = path.join(process.cwd(), ".data", "item-prices.json");
+  const prices: Record<string, number> = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  return items.map(p => ({
+    ...p, art: "ring", isNew: true,
+    variants: p.variants.map(v => ({ ...v, price: prices[v.sku] || 0, stock: prices[v.sku] ? undefined : "out" })),
+  }));
 }
 
-export const sampleProducts = (): Product[] =>
-  process.env.HIDE_SAMPLE_PRODUCTS === "1" ? [] : [...localSample(), ...demoProducts];
-
-async function published(): Promise<Product[]> {
+async function managedProducts(): Promise<ManagedProduct[]> {
   if (!process.env.DATABASE_URL) return [];
   const { readProducts } = await import("./products-db");
   try {
-    return await readProducts({ publishedOnly: true });
+    return await readProducts();
   } catch (error) {
     // A build must not depend on the database being ready. Running pages still report the fault.
     if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
@@ -29,9 +33,14 @@ async function published(): Promise<Product[]> {
   }
 }
 
-function withSamples(own: Product[]): Product[] {
-  const taken = new Set(own.flatMap((p) => [p.style, ...p.variants.map((v) => v.sku)]));
-  return [...own, ...sampleProducts().filter((p) => !taken.has(p.style) && !p.variants.some((v) => taken.has(v.sku))).map(p => ({ ...p, isNew: false }))];
+function mergeCatalog(own: ManagedProduct[]): Product[] {
+  const taken = new Set(own.flatMap(p => [p.style, ...p.variants.map(v => v.sku)]));
+  const imported = own.some(p => p.isNew);
+  const managed = own.filter(p => p.published).map(p => ({
+    ...p, images: p.images ?? images.get(p.style) ?? images.get(p.variants[0]?.sku),
+  }));
+  const initial = workbookProducts().filter(p => !taken.has(p.style) && !p.variants.some(v => taken.has(v.sku)));
+  return [...managed, ...initial.map(p => ({ ...p, isNew: !imported }))];
 }
 
 // Cached for pages; admin edits clear it straight away.
@@ -39,7 +48,7 @@ export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("hours");
-  return withSamples(await published());
+  return mergeCatalog(await managedProducts());
 }
 
 // Cached per style, and deliberately not built on getProducts(): a page for a product
@@ -49,7 +58,7 @@ export async function findProduct(style: string): Promise<Product | undefined> {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("hours");
-  return withSamples(await published()).find((p) => p.style === style);
+  return mergeCatalog(await managedProducts()).find((p) => p.style === style);
 }
 
 export async function productsInDepartment(slug: string) {
@@ -62,7 +71,7 @@ export const newArrivalProducts = async () => (await getProducts()).filter((p) =
 // For carts and orders: read now, never from the cache, so prices are current.
 export async function skuLookup() {
   const bySku = new Map(
-    withSamples(await published()).flatMap((product) => product.variants.map((variant) => [variant.sku, { product, variant }] as const)),
+    mergeCatalog(await managedProducts()).flatMap((product) => product.variants.filter(v => v.price > 0).map((variant) => [variant.sku, { product, variant }] as const)),
   );
   return (sku: string) => bySku.get(sku);
 }

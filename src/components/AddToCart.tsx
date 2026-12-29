@@ -52,9 +52,9 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
                   {v.dimensions && <div>Dimensions {v.dimensions}</div>}</td>
                 <td className="p-3">{v.stone ?? "-"}</td>
                 <td className="p-3">{v.finish ?? "-"}</td>
-                <td className="p-3 text-right font-medium">{money(v.price)}</td>
+                <td className="p-3 text-right font-medium">{v.price > 0 ? money(v.price) : "Price on request"}</td>
                 <td className="p-2">
-                  {v.stock === "out" ? (
+                  {!v.price ? "—" : v.stock === "out" ? (
                     <span className="text-[11px] text-[#9b2c1f]">{stockLabel.out}</span>
                   ) : (
                   <input

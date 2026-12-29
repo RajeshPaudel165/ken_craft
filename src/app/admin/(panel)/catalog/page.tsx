@@ -3,7 +3,7 @@ import { setPublishedAction } from "@/app/admin/(panel)/catalog/actions";
 import { Thumb } from "@/components/Thumb";
 import { btnDark, btnGhost, inputCls, StatusBadge } from "@/components/ui";
 import { requireSection } from "@/lib/auth/guard";
-import { sampleProducts } from "@/lib/catalog";
+import { workbookProducts } from "@/lib/catalog";
 import { readProducts } from "@/lib/products-db";
 import { findDepartment } from "@/lib/taxonomy";
 
@@ -16,7 +16,7 @@ export default async function AdminCatalogPage({ searchParams }: { searchParams:
   const ownStyles = new Set(own.map((p) => p.style));
   const rows = [
     ...own.map((p) => ({ ...p, status: p.published ? "published" : "draft", mine: true })),
-    ...sampleProducts().filter((p) => !ownStyles.has(p.style)).map((p) => ({ ...p, published: true, status: "sample", mine: false })),
+    ...workbookProducts().filter((p) => !ownStyles.has(p.style)).map((p) => ({ ...p, published: true, status: "workbook", mine: false })),
   ].filter((p) => !q || [p.style, p.name, ...p.variants.map((v) => v.sku)].some((s) => s.toLowerCase().includes(q)));
 
   return (

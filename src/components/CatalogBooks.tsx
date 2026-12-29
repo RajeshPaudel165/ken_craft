@@ -1,18 +1,12 @@
 import Image from "next/image";
-import chains from "../../Catalog Images/Chains_Cover.jpg";
-import larimar from "../../Catalog Images/Larimar_Cover.jpg";
-import blueOpal from "../../Catalog Images/BO_Cover.jpg";
-import whiteOpal from "../../Catalog Images/WO_Cover.jpg";
-import electroform from "../../Catalog Images/Electroform_Cover.jpg";
-import bali from "../../Catalog Images/Bali_Cover.jpg";
 
 const books = [
-  { name: "Chains", cover: chains, path: "ChainsCatalog/ChainsCollection.html" },
-  { name: "Larimar", cover: larimar, path: "LarimarCatalog2024/LarimarCollection.html" },
-  { name: "Blue Opal", cover: blueOpal, path: "BlueOpalCatalog2024/BlueOpalCollection.html" },
-  { name: "White Opal", cover: whiteOpal, path: "WhiteOpalCatalog2024/WhiteOpalCollection.html" },
-  { name: "Electroform", cover: electroform, path: "ElectroformCatalog2024/ElectroformCollection.html" },
-  { name: "Bali Collection", cover: bali, path: "BaliCollection/BaliCollection.html" },
+  { name: "Chains", cover: "/items/MCUBB300R.webp", path: "ChainsCatalog/ChainsCollection.html" },
+  { name: "Larimar", cover: "/items/LA40165CZ.webp", path: "LarimarCatalog2024/LarimarCollection.html" },
+  { name: "Blue Opal", cover: "/items/BO30210AQ.webp", path: "BlueOpalCatalog2024/BlueOpalCollection.html" },
+  { name: "White Opal", cover: "/items/WO30072.webp", path: "WhiteOpalCatalog2024/WhiteOpalCollection.html" },
+  { name: "Electroform", cover: "/items/EF10132.webp", path: "ElectroformCatalog2024/ElectroformCollection.html" },
+  { name: "Bali Collection", cover: "/items/BL004.webp", path: "BaliCollection/BaliCollection.html" },
 ];
 
 export function CatalogBooks() {
@@ -23,8 +17,11 @@ export function CatalogBooks() {
           <a href={`https://kencraft.com/catalog/${path}`} target="_blank" rel="noopener noreferrer"
             className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
             <div className="rounded-xl bg-surface px-[14%] py-[10%]">
-              <Image src={cover} alt="" sizes="(min-width: 1152px) 252px, (min-width: 768px) 23vw, 34vw"
-                className="h-auto w-full shadow-[4px_7px_14px_#0002,1px_2px_3px_#0002] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1" />
+              <div className="relative flex aspect-[17/22] flex-col items-center justify-between overflow-hidden border-l-4 border-black/10 bg-white py-[9%] shadow-lg motion-safe:transition-transform motion-safe:group-hover:-translate-y-1">
+                <span className="text-[8px] font-semibold tracking-[0.24em] md:text-xs">KENCRAFT</span>
+                <div className="relative w-full flex-1"><Image src={cover} alt="" fill sizes="(min-width: 768px) 245px, 34vw" className="object-contain" /></div>
+                <span className="serif-italic text-xs md:text-xl">{name}</span>
+              </div>
             </div>
             <span className="mt-3 flex items-center justify-between font-semibold group-hover:text-accent md:text-lg">
               {name}<span aria-hidden="true">↗</span>

@@ -27,7 +27,7 @@ export function parseSkuList(text: string) {
   const wanted = new Map<string, number>();
   const bad: string[] = [];
   for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 100)) {
-    const match = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]{0,39})(?:[\s,;x*]+(\d{1,5}))?$/);
+    const match = line.match(/^([A-Za-z0-9][A-Za-z0-9._+-]{0,39})(?:[\s,;x*]+(\d{1,5}))?$/);
     const qty = Number(match?.[2] ?? 1);
     if (!match || qty < 1 || qty > 10_000) bad.push(line.slice(0, 60));
     else wanted.set(match[1], Math.min(10_000, (wanted.get(match[1]) ?? 0) + qty));

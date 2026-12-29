@@ -12,6 +12,7 @@ export default async function ImportPage() {
       <Link href="/admin/catalog" className="text-xs text-accent">‹ Catalog</Link>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Import CSV or Excel</h1>
       <p className="mt-1 text-sm text-muted">One row per SKU. You see a preview with any row errors before anything is saved.</p>
+      <p className="mt-3 text-sm text-muted">You can also upload a consolidated Item Info workbook. Item # identifies each SKU. The import retains all VM codes and matches existing photos by SKU. Gram-priced items use average weight times the daily gram price. Missing prices require a quote.</p>
       <ImportForm />
       <PhotoImportForm />
       <section className="mt-6 rounded-3xl bg-white p-7">

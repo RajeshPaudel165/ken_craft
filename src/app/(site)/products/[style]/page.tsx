@@ -42,7 +42,7 @@ export default async function PublicProductPage({ params }: { params: Promise<Pa
           <p className="mt-1 text-sm text-muted">Style {p.style}</p>
           <p className="mt-4 text-sm">{p.description}</p>
           <LockNote className="mt-5 text-sm" />
-          <div className="mt-6 overflow-hidden rounded-2xl border border-hairline">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-hairline">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface text-muted">
                 <tr><th className="p-3">SKU</th><th className="p-3">Size</th><th className="p-3">Stone</th><th className="p-3">Finish</th></tr>

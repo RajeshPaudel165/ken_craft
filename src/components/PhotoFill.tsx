@@ -1,12 +1,9 @@
 import Image from "next/image";
-import { photoFor } from "@/lib/photos";
+
 import type { ArtKind } from "@/lib/site";
 
-// Fills its nearest positioned parent with the stock photo for a product.
+// Fills its nearest positioned parent with the matching product photo.
 export function PhotoFill({
-  kind,
-  seed,
-  collection,
   alt = "",
   sizes = "(min-width: 768px) 25vw, 50vw",
   className = "",
@@ -20,15 +17,14 @@ export function PhotoFill({
   className?: string;
   src?: string; // the product's own photo, when it has one
 }) {
-  const p = src ? { src, position: "50% 50%" } : photoFor(kind, seed, collection);
+  if (!src) return <span className="absolute inset-0 grid place-items-center bg-surface text-xs text-muted">Photo coming soon</span>;
   return (
     <Image
-      src={p.src}
+      src={src}
       alt={alt}
       fill
       sizes={sizes}
-      style={{ objectPosition: p.position }}
-      className={`object-cover ${className}`}
+      className={`object-contain bg-white ${className}`}
     />
   );
 }

@@ -20,7 +20,7 @@ function unzip(file: Buffer, wanted: (name: string) => boolean) {
     if (!wanted(name)) continue;
     const start = local + 30 + file.readUInt16LE(local + 26) + file.readUInt16LE(local + 28);
     const data = file.subarray(start, start + size);
-    out.set(name, (method === 8 ? inflateRawSync(data, { maxOutputLength: MAX_UNPACKED }) : data).toString("utf8"));
+    out.set(name, (method === 8 ? inflateRawSync(data, { maxOutputLength: MAX_UNPACKED }) : data).toString("utf8").replace(/<(\/?)x:/g, "<$1"));
   }
   return out;
 }

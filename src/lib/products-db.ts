@@ -105,7 +105,7 @@ async function writeProduct(tx: Transaction, p: ProductInput, publish: boolean, 
       .where(and(eq(variant.sku, v.sku), ne(variant.productId, row.id), eq(product.source, "staff")));
     if (other) throw new ProductProblem(`SKU ${v.sku} already belongs to style ${other.style}.`);
     const fields = {
-      height: v.height, weight: v.weight, dimensions: v.dimensions, inventory: v.inventory,
+      itemFields: v.itemFields, height: v.height, weight: v.weight, dimensions: v.dimensions, inventory: v.inventory,
       productId: row.id, size: v.size ?? null, stone: v.stone ?? null, finish: v.finish ?? null, wholesalePrice: v.price.toFixed(2), active: true, ...(v.stock ? { availability: v.stock } : {}) };
     await tx.insert(variant).values({ sku: v.sku, ...fields }).onConflictDoUpdate({ target: variant.sku, set: fields });
   }

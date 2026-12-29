@@ -89,5 +89,5 @@ function noIndex(response: NextResponse) {
 
 // Every page request, skipping build assets and public image folders.
 export const config = {
-  matcher: ["/((?!_next/|favicon\\.ico|photos/|local-sample/|media/).*)"],
+  matcher: ["/((?!_next/|favicon\\.ico|photos/|items/|shows/|local-sample/|media/).*)"],
 };

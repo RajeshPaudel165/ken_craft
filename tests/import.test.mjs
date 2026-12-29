@@ -86,3 +86,34 @@ test("invalid counts and conflicting categories block import", () => {
   assert.match(parseImport([columns, [...row.slice(0, 4), "-1"]]).errors[0], /Inventory/);
   assert.match(parseImport([columns, row, ["A", "A2", "Chain", "12", "5"]]).errors[0], /category/);
 });
+
+test("reads namespaced Item Info exports and keeps all source fields per size", () => {
+  const sheet = zip({
+    "xl/worksheets/sheet1.xml": '<x:worksheet><x:sheetData><x:row><x:c r="A1" t="inlineStr"><x:is><x:t>Item #</x:t></x:is></x:c></x:row></x:sheetData></x:worksheet>',
+  });
+  assert.deepEqual(readSheet(sheet), [["Item #"]]);
+  const columns = ["Item #", "Item Description", "Avg Weight", "Unit Price", "VM Code 12", "VM Code 18", "Today Gram Price-Price Code0"];
+  const result = parseImport([columns,
+    ["BL001-08", "Men's bracelet", "25", "0.5", "Bracelet", "custom", "3.25"],
+    ["BL001", "Men's bracelet", "0", "", "Bracelet", "", "3.25"],
+    ["WO123", "", "", "12", "Ring", "", ""],
+  ]);
+  assert.deepEqual(result.errors, []);
+  const [bali, opal] = result.products;
+  assert.equal(bali.department, "men-bracelets");
+  assert.equal(bali.variants[0].stock, "out");
+  assert.equal(bali.variants[1].price, 81.25);
+  assert.equal(bali.variants[1].itemFields["VM Code 18"], "custom");
+  assert.deepEqual(opal.collections, ["white-opal", "opal"]);
+  assert.equal(opal.variants[0].price, 12);
+  assert.equal(opal.name, "WO123");
+});
+
+test("the bundled catalog has no private fields and all listed photos exist", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const items = JSON.parse(readFileSync("src/lib/items.json", "utf8"));
+  const variants = items.flatMap(p => p.variants);
+  assert.equal(new Set(variants.map(v => v.sku)).size, variants.length);
+  assert.ok(variants.every(v => !("price" in v || "itemFields" in v || "inventory" in v)));
+  assert.ok(items.every(p => p.images.every(image => existsSync("public" + image))));
+});

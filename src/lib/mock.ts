@@ -57,13 +57,20 @@ export const toPublic = (p: Product): PublicProduct => ({
   variants: p.variants.map((v) => ({ sku: v.sku, size: v.size, stone: v.stone, finish: v.finish, height: v.height, weight: v.weight, dimensions: v.dimensions })),
 });
 
-export const fromPrice = (p: Product) => Math.min(...p.variants.map((x) => x.price));
+export function fromPrice(p: Product) {
+  const prices = p.variants.map(v => v.price).filter(price => price > 0);
+  return prices.length ? Math.min(...prices) : undefined;
+}
 
 // ---------- ordering ----------
 export const ORDER_MINIMUM = 500;
 
-// Add the next show here and it appears on the home page and the trade shows page.
-export const tradeShows: { name: string; dates: string; venue: string; booth: string }[] = [];
+export const tradeShows = [
+  { name: "JIS", dates: "March 8–10", city: "Miami, FL", venue: "Miami Beach Convention Center", booth: "459", services: "Cash & Carry", photo: "KOR746LAR" },
+  { name: "JCK", dates: "May 29 – June 1", city: "Las Vegas, NV", venue: "The Venetian Expo", booth: "46107", services: "Cash & Carry · Order Writing", photo: "1" },
+  { name: "ASD", dates: "August 25–27", city: "Las Vegas, NV", venue: "Las Vegas Convention Center", booth: null, services: "Cash & Carry", photo: "010102" },
+  { name: "JIS", dates: "October 16–19", city: "Miami, FL", venue: "Miami Beach Convention Center", booth: "459", services: "Cash & Carry", photo: "small-5" },
+];
 
 export const faqs = [
   { q: "Do you sell to the public?", a: "No. KenCraft is wholesale only. We sell to retailers with a valid resale certificate." },
@@ -71,7 +78,7 @@ export const faqs = [
   { q: "What payment terms are available?", a: "Approved accounts can be set up for Net 30, Net 45 or COD. Your available terms are shown at checkout." },
   { q: "Is there an order minimum?", a: `Yes. The minimum is $${ORDER_MINIMUM} per order.` },
   { q: "What is sterling silver?", a: "Sterling silver is 92.5% pure silver, marked 925." },
-  { q: "Can I see you in person?", a: "Yes. We exhibit at trade shows. See the trade shows page for the next one." },
+  { q: "Can I see you in person?", a: "Yes. We exhibit at trade shows. See our trade show calendar for dates and locations." },
 ];
 
 // Serializable card model shared by server pages and the client browser.
@@ -88,6 +95,7 @@ export type ProductView = {
   skus: string[];
   image?: string;
   from?: number;
+  quote?: boolean;
   quickSku?: string; // set when there is only one SKU, so the card can add it directly
   stock?: "made" | "out"; // when every SKU is the same; buyers only
 };
@@ -106,8 +114,9 @@ export const toView = (p: Product, withPrice = false): ProductView => ({
   ...(withPrice
     ? {
         from: fromPrice(p),
+        quote: !p.variants.some(v => v.price > 0),
         stock: p.variants.every((x) => x.stock === p.variants[0].stock) ? p.variants[0].stock : undefined,
-        ...(p.variants.length === 1 && p.variants[0].stock !== "out" ? { quickSku: p.variants[0].sku } : {}),
+        ...(p.variants.length === 1 && p.variants[0].price > 0 && p.variants[0].stock !== "out" ? { quickSku: p.variants[0].sku } : {}),
       }
     : {}),
 });

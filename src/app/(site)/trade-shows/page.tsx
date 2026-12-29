@@ -1,28 +1,37 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Container, PageTitle } from "@/components/ui";
 import { tradeShows } from "@/lib/mock";
 
-export const metadata = { title: "Trade shows | KenCraft" };
+export const metadata = { title: "2026 Trade Shows | KenCraft" };
 
 export default function TradeShowsPage() {
   return (
     <>
-      <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Trade shows" }]} eyebrow="Meet us" title="Trade shows." sub="See the pieces in person at our booth." />
+      <PageTitle crumbs={[{ label: "Home", href: "/" }, { label: "Trade Shows" }]} eyebrow="Miami · Las Vegas" title="2026 trade shows." sub="Browse our 2026 show calendar and booth locations." />
       <Container>
-        {tradeShows.length === 0 && (
-          <p className="rounded-3xl bg-surface p-10 text-center text-sm text-muted">
-            Our next show has not been announced yet. <Link href="/contact" className="text-accent">Ask us about meeting in person ›</Link>
-          </p>
-        )}
-        <ul className="space-y-4">
-          {tradeShows.map((s) => (
-            <li key={s.name} className="rounded-3xl bg-black p-10 text-white">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60">Next show</p>
-              <h2 className="mt-2 text-3xl font-bold">{s.name}</h2>
-              <p className="mt-2 text-sm text-white/70">{s.dates} · {s.venue} · Booth {s.booth}</p>
+        <ol className="grid gap-6 lg:grid-cols-2">
+          {tradeShows.map(s => (
+            <li key={s.dates} className="overflow-hidden rounded-3xl border border-[#dce6e9]">
+              <div className="flex items-center justify-between gap-2 bg-[#123344] px-6 py-5 text-white">
+                <p className="text-sm font-medium">{s.dates}, 2026</p>
+                <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${s.booth ? "bg-cyan-100 text-[#123344]" : "bg-orange-100 text-orange-900"}`}>
+                  {s.booth ? `Booth #${s.booth}` : "Not attending"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 p-6 sm:p-8">
+                <div>
+                  <h2 className="text-5xl font-bold tracking-tight">{s.name}</h2>
+                  <p className="serif-italic mt-2 text-xl text-[#23617a]">{s.city}</p>
+                  <p className="mt-6 text-sm">{s.venue}</p>
+                  <p className="mt-2 text-xs text-muted">{s.services}</p>
+                </div>
+                <Image src={`/shows/${s.photo}.jpg`} width={170} height={170} alt="" className="w-[37%] max-w-[170px] rounded-2xl" />
+              </div>
             </li>
           ))}
-        </ul>
+        </ol>
+        <Link href="/contact" className="mt-10 inline-block text-sm font-medium text-accent">Ask about future shows ↗</Link>
       </Container>
     </>
   );

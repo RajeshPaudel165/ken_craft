@@ -193,6 +193,7 @@ export const variant = pgTable(
     height: text("height"),
     weight: text("weight"),
     dimensions: text("dimensions"),
+    itemFields: jsonb("item_fields").$type<Record<string, string>>(),
     inventory: integer("inventory"),
     wholesalePrice: numeric("wholesale_price", { precision: 10, scale: 2 }).notNull(),
     active: boolean("active").notNull().default(true),

@@ -9,7 +9,7 @@ export default function SignInPage() {
     <Breadcrumbs crumbs={[{ label: "Home", href: "/" }, { label: "Sign in" }]} />
     <div className="mt-8 grid overflow-hidden rounded-[2rem] border border-hairline lg:grid-cols-2">
       <aside className="relative hidden min-h-[640px] bg-surface lg:block">
-        <Image src="/photos/ring-pedestal-cream.jpg" alt="Sterling silver jewelry on a sculptural display" fill sizes="50vw" className="object-cover" priority />
+        <Image src="/items/LA30390.webp" alt="Larimar stack ring" fill sizes="50vw" className="object-cover" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-10 text-white"><p className="text-xs uppercase tracking-[0.2em]">KenCraft · Since 1984</p><h2 className="mt-4 font-serif text-4xl leading-tight">A lasting connection.<br /><span className="italic">A little more brilliance.</span></h2><p className="mt-4 max-w-sm text-sm leading-6 text-white/80">Sterling silver collections, thoughtfully selected for your business.</p></div>
       </aside>
