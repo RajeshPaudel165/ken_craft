@@ -5,11 +5,9 @@ import { HowItWorks, QualityBlock, TradeShow, WhyKencraft } from "@/components/I
 import { NewArrivals } from "@/components/NewArrivals";
 import { PhotoMarquee } from "@/components/PhotoMarquee";
 import { Preloader } from "@/components/Preloader";
-import { ScrollShowcase } from "@/components/ScrollShowcase";
 import { ShopByCategory } from "@/components/ShopByCategory";
 import { SearchAndCategories } from "@/components/SearchAndCategories";
 import { VelocityBand } from "@/components/VelocityBand";
-import { showcaseSlides } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -19,7 +17,6 @@ export default function Home() {
       <SearchAndCategories />
       <ShopByCategory />
       <CollectionTiles />
-      <ScrollShowcase slides={showcaseSlides} />
       <NewArrivals />
       <section className="mx-auto max-w-6xl px-6 pt-24" aria-labelledby="catalog-title">
         <h2 id="catalog-title" className="mb-8 text-4xl font-bold tracking-tight">Explore our <span className="serif-italic">catalogs.</span></h2>
